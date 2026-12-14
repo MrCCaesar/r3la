@@ -33,7 +33,6 @@ class UniformThresholdVelocityCommand(mdp.UniformVelocityCommand):
         # Additional metrics for TensorBoard.
         self.metrics["base_z"] = torch.zeros(self.num_envs, device=self.device)
         self.metrics["knee_pos"] = torch.zeros(self.num_envs, device=self.device)
-        self._metric_step_counter = torch.zeros(self.num_envs, dtype=torch.long, device=self.device)
 
         knee_joint_ids = self.robot.find_joints(".*[Kk]nee.*")[0]
         self._knee_joint_ids = torch.tensor(knee_joint_ids, dtype=torch.long, device=self.device)
@@ -48,21 +47,14 @@ class UniformThresholdVelocityCommand(mdp.UniformVelocityCommand):
     def reset(self, env_ids: Sequence[int] | None = None) -> dict[str, float]:
         if env_ids is None:
             env_ids = slice(None)
-        if isinstance(env_ids, slice):
-            env_ids = torch.arange(self.num_envs, device=self.device)[env_ids]
 
-        extras = {}
-        for metric_name, metric_value in self.metrics.items():
-            if metric_name in {"base_z", "knee_pos"}:
-                step_count = torch.clamp(self._metric_step_counter[env_ids].float(), min=1.0)
-                extras[metric_name] = torch.mean(metric_value[env_ids] / step_count).item()
-            else:
-                extras[metric_name] = torch.mean(metric_value[env_ids]).item()
-            metric_value[env_ids] = 0.0
+        denom = self._step_count[env_ids].clamp_min(1.0)
+        mean_base_z = self.metric["base_z"][env_ids] / denom
+        mean_knee_pos = self.metric["knee_pos"][env_ids] / denom
+        self.metric["base_z"][env_ids] = mean_base_z
+        self.metric["knee_pos"][env_ids] = mean_knee_pos
 
-        self._metric_step_counter[env_ids] = 0
-        self.command_counter[env_ids] = 0
-        self._resample(env_ids)
+        extras = super().reset(env_ids)
         return extras
 
     def _update_metrics(self):
@@ -73,7 +65,7 @@ class UniformThresholdVelocityCommand(mdp.UniformVelocityCommand):
 
         # 2) knee_pos metric: same formulation as joint_pos_penalty for knee joints
         cmd = torch.linalg.norm(self.vel_command_b, dim=1)
-        body_vel = torch.linalg.norm(self.robot.data.root_lin_vel_b.torch[:, :2], dim=1)
+        body_vel_xy = torch.linalg.norm(self.robot.data.root_lin_vel_b.torch[:, :2], dim=1)
 
         if self._knee_joint_ids.numel() > 0:
             running_reward = torch.linalg.norm(
@@ -85,14 +77,13 @@ class UniformThresholdVelocityCommand(mdp.UniformVelocityCommand):
             running_reward = torch.zeros(self.num_envs, device=self.device)
 
         knee_pos = torch.where(
-            torch.logical_or(cmd > 0.1, body_vel > 0.5),
+            torch.logical_or(cmd > 0.1, body_vel_xy > 0.5),
             running_reward,
             5.0 * running_reward,
         )
 
         self.metrics["base_z"] += base_z
         self.metrics["knee_pos"] += knee_pos
-        self._metric_step_counter += 1
 
     def _resample_command(self, env_ids: Sequence[int]):
         super()._resample_command(env_ids)
@@ -156,7 +147,7 @@ class UniformThresholdVelocityCommand(mdp.UniformVelocityCommand):
             self.vel_command_b[ids_only_y, 1] = r_y.uniform_(*self._full_ranges_lin_vel_y)
             self.vel_command_b[ids_only_y, 2] = 0.0
             self.is_standing_env[ids_only_y] = False
-            self.is_heading_env[ids_only_y] = False
+            self.is_heading_env[ids_only_y] = False                          
 
         # Apply only-lin_x: vx from full range, vy=0, wz=0
         if len(ids_only_x) > 0:
