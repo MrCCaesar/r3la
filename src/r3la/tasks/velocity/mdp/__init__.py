@@ -5,11 +5,6 @@
 
 """This sub-module contains the functions that are specific to the environment."""
 
-from isaaclab.envs.mdp import *
-from isaaclab_tasks.core.velocity.mdp.rewards import *
-from isaaclab_tasks.core.velocity.mdp.curriculums import *
-from .cirriculums import *
-from .rewards import *
-from .commands import UniformThresholdVelocityCommandCfg
-from .gait import *
-from isaaclab_tasks.core.velocity.mdp.terminations import *
+from isaaclab.utils.module import lazy_export
+
+lazy_export()
