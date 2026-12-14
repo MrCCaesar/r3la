@@ -17,3 +17,11 @@ wandb/
 pyrightconfig.json
 
 uv.lock
+
+# Local robot assets and agent skills
+/src/r3la/assets/**/*.usd
+skills/
+SKILL.md
+
+# VS Code symbol database
+.vscode/browse.vc.db*
