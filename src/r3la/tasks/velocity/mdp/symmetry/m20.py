@@ -3,7 +3,7 @@
 #
 # SPDX-License-Identifier: BSD-3-Clause
 
-"""Functions to specify the symmetry in the observation and action space for ANYmal."""
+"""Functions to specify the symmetry in the observation and action space for M20."""
 
 from __future__ import annotations
 
@@ -44,49 +44,24 @@ def compute_symmetric_states(
     if obs is None and actions is None:
         return None, None
 
-    # resolve the mirrored joints from the robot's joint names (the order depends on the backend)
-    joint_names = (
-        "fl_hipx_joint",
-        "fl_hipy_joint",
-        "fl_knee_joint",
-        "fr_hipx_joint",
-        "fr_hipy_joint",
-        "fr_knee_joint",
-        "hl_hipx_joint",
-        "hl_hipy_joint",
-        "hl_knee_joint",
-        "hr_hipx_joint",
-        "hr_hipy_joint",
-        "hr_knee_joint",
-        "fl_wheel_joint",
-        "fr_wheel_joint",
-        "hl_wheel_joint",
-        "hr_wheel_joint",
-    )
+    # Actions and observations both use the configured leg-then-wheel order.
+    joint_names = tuple(env.unwrapped.cfg.joint_names)
 
-    # observations
+    obs_aug = None
     if obs is not None:
-        batch_size = obs.batch_size[0]
-        # since we have 4 different symmetries, we need to augment the batch size by 4
         obs_aug = obs.repeat(4)
-
-        # policy observation group
-        # -- original
-        obs_aug["policy"][:batch_size] = obs["policy"][:]
-        # -- left-right
-        obs_aug["policy"][batch_size : 2 * batch_size] = _transform_policy_obs_left_right(
-            env.unwrapped, obs["policy"], joint_names
-        )
-        # -- front-back
-        obs_aug["policy"][2 * batch_size : 3 * batch_size] = _transform_policy_obs_front_back(
-            env.unwrapped, obs["policy"], joint_names
-        )
-        # -- diagonal
-        obs_aug["policy"][3 * batch_size :] = _transform_policy_obs_front_back(
-            env.unwrapped, obs_aug["policy"][batch_size : 2 * batch_size], joint_names
-        )
-    else:
-        obs_aug = None
+        for key in ("policy", "critic"):
+            if key not in obs:
+                continue
+            values = obs[key]
+            transformed = []
+            for kind in ("left_right", "front_back"):
+                perm, sign = _policy_obs_symmetry(
+                    kind, values.shape[-1], key == "critic" and values.shape[-1] > 56, joint_names, str(values.device)
+                )
+                transformed.append(values[:, perm] * sign)
+            diagonal = transformed[0][:, perm] * sign
+            obs_aug[key] = torch.cat([values, *transformed, diagonal])
 
     # actions
     if actions is not None:
@@ -109,70 +84,13 @@ def compute_symmetric_states(
     return obs_aug, actions_aug
 
 
-"""
-Symmetry functions for observations.
-"""
-
-
-def _transform_policy_obs_left_right(
-    env: ManagerBasedRLEnv, obs: torch.Tensor, joint_names: tuple[str, ...]
-) -> torch.Tensor:
-    """Apply a left-right symmetry transformation to the observation tensor.
-
-    This function modifies the given observation tensor by applying transformations
-    that represent a symmetry with respect to the left-right axis. This includes
-    negating certain components of the linear and angular velocities, projected gravity,
-    velocity commands, and flipping the joint positions, joint velocities, and last actions
-    for the ANYmal robot. Additionally, if height-scan data is present, it is flipped
-    along the relevant dimension.
-
-    Args:
-        env: The environment instance from which the observation is obtained.
-        obs: The observation tensor to be transformed.
-        joint_names: The robot's joint names, in the order of the joint observations.
-
-    Returns:
-        The transformed observation tensor with left-right symmetry applied.
-    """
-    perm, sign = _policy_obs_symmetry("left_right", obs.shape[1], _has_height_scan(env), joint_names, str(obs.device))
-    return obs[:, perm] * sign
-
-
-def _transform_policy_obs_front_back(
-    env: ManagerBasedRLEnv, obs: torch.Tensor, joint_names: tuple[str, ...]
-) -> torch.Tensor:
-    """Applies a front-back symmetry transformation to the observation tensor.
-
-    This function modifies the given observation tensor by applying transformations
-    that represent a symmetry with respect to the front-back axis. This includes negating
-    certain components of the linear and angular velocities, projected gravity, velocity commands,
-    and flipping the joint positions, joint velocities, and last actions for the ANYmal robot.
-    Additionally, if height-scan data is present, it is flipped along the relevant dimension.
-
-    Args:
-        env: The environment instance from which the observation is obtained.
-        obs: The observation tensor to be transformed.
-        joint_names: The robot's joint names, in the order of the joint observations.
-
-    Returns:
-        The transformed observation tensor with front-back symmetry applied.
-    """
-    perm, sign = _policy_obs_symmetry("front_back", obs.shape[1], _has_height_scan(env), joint_names, str(obs.device))
-    return obs[:, perm] * sign
-
-
-"""
-Symmetry functions for actions.
-"""
-
-
 def _transform_actions_left_right(actions: torch.Tensor, joint_names: tuple[str, ...]) -> torch.Tensor:
     """Applies a left-right symmetry transformation to the actions tensor.
 
     This function modifies the given actions tensor by applying transformations
     that represent a symmetry with respect to the left-right axis. This includes
     flipping the joint positions, joint velocities, and last actions for the
-    ANYmal robot.
+    M20 robot.
 
     Args:
         actions: The actions tensor to be transformed.
@@ -191,7 +109,7 @@ def _transform_actions_front_back(actions: torch.Tensor, joint_names: tuple[str,
     This function modifies the given actions tensor by applying transformations
     that represent a symmetry with respect to the front-back axis. This includes
     flipping the joint positions, joint velocities, and last actions for the
-    ANYmal robot.
+    M20 robot.
 
     Args:
         actions: The actions tensor to be transformed.
@@ -204,20 +122,6 @@ def _transform_actions_front_back(actions: torch.Tensor, joint_names: tuple[str,
     return actions[:, perm] * sign
 
 
-"""
-Helper functions for symmetry.
-
-The ANYmal joints are named ``<side><end>_<joint>``, where the side is ``L`` (left) or ``R`` (right), the end is
-``F`` (front) or ``H`` (hind), and the joint is ``HAA`` (hip abduction/adduction), ``HFE`` (hip flexion/extension)
-or ``KFE`` (knee flexion/extension). The joint order of the articulation depends on the physics backend and on
-:attr:`~isaaclab.assets.ArticulationCfg.joint_ordering`, so the mirrored joints are resolved by name:
-
-* left-right: swap ``L`` and ``R`` and negate the ``HAA`` joints.
-* front-back: swap ``F`` and ``H`` and negate the ``HFE`` and ``KFE`` joints.
-
-Each transform is a column permutation and a sign per column: ``out[:, i] = sign[i] * x[:, perm[i]]``.
-"""
-
 # signs of the base lin vel, ang vel, projected gravity, and velocity command columns
 _BASE_SIGNS = {
     "left_right": (1, -1, 1, -1, 1, -1, 1, -1, 1, 1, -1, -1),
@@ -228,11 +132,6 @@ _JOINT_SWAPS = {"left_right": str.maketrans("lr", "rl"), "front_back": str.maket
 _NEGATED_JOINTS = {"left_right": ("hipx_joint",), "front_back": ("hipy_joint", "knee_joint", "wheel_joint")}
 # height-scan grid dimension flipped per transform, for the (11, 17) grid
 _HEIGHT_SCAN_FLIP_DIM = {"left_right": 0, "front_back": 1}
-
-
-def _has_height_scan(env: ManagerBasedRLEnv) -> bool:
-    """Whether the policy observation contains the height scan."""
-    return "height_scan" in env.observation_manager.active_terms["policy"]
 
 
 def _joint_permutation(kind: str, joint_names: tuple[str, ...]) -> tuple[list[int], list[float]]:
@@ -256,11 +155,15 @@ def _policy_obs_symmetry(
     """Column permutation and signs of a transform over the policy observation, cached per joint order and device."""
     perm = list(range(num_obs))
     sign = [1] * num_obs
-    sign[:12] = _BASE_SIGNS[kind]
+    base = num_obs - 44 - (187 if height_scan else 0)
+    if base not in (9, 12):
+        raise ValueError(f"Unexpected M20 observation width {num_obs}")
+    sign[:base] = _BASE_SIGNS[kind][-base:]
     # joint positions, joint velocities, and last actions
     joint_perm, joint_sign = _joint_permutation(kind, joint_names)
-    perm[12 : 12 + 12] = [12 + joint for joint in joint_perm[:12]]
-    for start in (24, 40):
+    sign[base : base + 12] = joint_sign[:12]
+    perm[base : base + 12] = [base + joint for joint in joint_perm[:12]]
+    for start in (base + 12, base + 28):
         perm[start : start + 16] = [start + joint for joint in joint_perm]
         sign[start : start + 16] = joint_sign
     # note: this is hard-coded for grid-pattern of ordering "xy" and size (1.6, 1.0)

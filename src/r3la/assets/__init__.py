@@ -7,5 +7,5 @@
 
 from pathlib import Path
 
-R3LA_ASSETS_DIR = Path(__file__).resolve().parent / "data"
+CUSTOM_ROBOTS_ASSETS_DIR = Path(__file__).resolve().parent / "data"
 """Path to project-owned asset data."""
