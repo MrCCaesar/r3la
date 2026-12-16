@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from isaaclab.envs import ManagerBasedRLEnv
 
 # specify the functions that are available for import
-__all__ = ["compute_symmetric_states"]
+__all__ = ["compute_symmetric_states", "equivariance_cfg"]
 
 
 @torch.no_grad()
@@ -174,3 +174,17 @@ def _policy_obs_symmetry(
         torch.tensor(perm, dtype=torch.long, device=device),
         torch.tensor(sign, device=device),
     )
+
+
+def equivariance_cfg(joint_names: tuple[str, ...], *, height_scan: bool) -> dict:
+    """Return serializable left-right rules in the same order as the augmentation callback."""
+
+    def observation(width: int) -> dict:
+        indices, signs = _policy_obs_symmetry("left_right", width, width == 243, joint_names, "cpu")
+        return {"permutation": indices.tolist(), "signs": signs.tolist()}
+
+    indices, signs = _joint_permutation("left_right", joint_names)
+    return {
+        "observations": {"policy": observation(53), "critic": observation(243 if height_scan else 56)},
+        "actions": {"permutation": indices, "signs": [int(sign) for sign in signs]},
+    }

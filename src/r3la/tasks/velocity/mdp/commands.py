@@ -6,7 +6,8 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Sequence
+from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
 import torch
 
@@ -44,15 +45,17 @@ class UniformThresholdVelocityCommand(mdp.UniformVelocityCommand):
         self._full_ranges_lin_vel_y = tuple(cfg.ranges.lin_vel_y)
         self._full_ranges_ang_vel_z = tuple(cfg.ranges.ang_vel_z)
 
-    def reset(self, env_ids: Sequence[int] | None = None) -> dict[str, float]:
+    def reset(self, env_ids: Sequence[int] | None = None) -> dict[str, torch.Tensor]:
         if env_ids is None:
-            env_ids = slice(None)
+            env_ids = torch.arange(self.num_envs, device=self.device)
+        elif isinstance(env_ids, slice):
+            env_ids = torch.arange(self.num_envs, device=self.device)[env_ids]
 
         denom = self._step_count[env_ids].clamp_min(1.0)
-        mean_base_z = self.metric["base_z"][env_ids] / denom
-        mean_knee_pos = self.metric["knee_pos"][env_ids] / denom
-        self.metric["base_z"][env_ids] = mean_base_z
-        self.metric["knee_pos"][env_ids] = mean_knee_pos
+        mean_base_z = self.metrics["base_z"][env_ids] / denom
+        mean_knee_pos = self.metrics["knee_pos"][env_ids] / denom
+        self.metrics["base_z"][env_ids] = mean_base_z
+        self.metrics["knee_pos"][env_ids] = mean_knee_pos
 
         extras = super().reset(env_ids)
         return extras
@@ -147,7 +150,7 @@ class UniformThresholdVelocityCommand(mdp.UniformVelocityCommand):
             self.vel_command_b[ids_only_y, 1] = r_y.uniform_(*self._full_ranges_lin_vel_y)
             self.vel_command_b[ids_only_y, 2] = 0.0
             self.is_standing_env[ids_only_y] = False
-            self.is_heading_env[ids_only_y] = False                          
+            self.is_heading_env[ids_only_y] = False
 
         # Apply only-lin_x: vx from full range, vy=0, wz=0
         if len(ids_only_x) > 0:

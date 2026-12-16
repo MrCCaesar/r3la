@@ -5,15 +5,26 @@
 
 from isaaclab.utils import configclass
 
-from isaaclab_rl.rsl_rl import (
-    RslRlMLPModelCfg,
-    RslRlQMLPModelCfg,
-    RslRlResidualMLPCfg,
-    RslRlResidualMLPModelCfg,
-    RslRlSacAlgorithmCfg,
-    RslRlSacRunnerCfg,
-    RslRlSymmetryCfg,
-)
+from isaaclab_rl.rsl_rl import RslRlSymmetryCfg
+
+try:
+    from isaaclab_rl.rsl_rl import (
+        RslRlMLPModelCfg,
+        RslRlQMLPModelCfg,
+        RslRlResidualMLPCfg,
+        RslRlResidualMLPModelCfg,
+        RslRlSacAlgorithmCfg,
+        RslRlSacRunnerCfg,
+    )
+except ImportError:
+    from .sac_cfg_30 import (
+        RslRlMLPModelCfg,
+        RslRlQMLPModelCfg,
+        RslRlResidualMLPCfg,
+        RslRlResidualMLPModelCfg,
+        RslRlSacAlgorithmCfg,
+        RslRlSacRunnerCfg,
+    )
 
 from r3la.tasks.velocity.mdp.symmetry import m20
 

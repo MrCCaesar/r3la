@@ -19,6 +19,7 @@ authors = [
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "isaaclab-dev",
+    "rsl-rl-lib",
 ]
 
 [project.entry-points."isaaclab.tasks"]
@@ -53,6 +54,7 @@ wandb = ["isaaclab-dev[wandb]"]
 dev = ["codespell>=2.4", "pre-commit>=4.2", "pytest>=8.3", "ruff>=0.11"]
 
 [tool.uv]
+exclude-dependencies = ["rsl-rl-lib-extras"]
 index-strategy = "unsafe-best-match"
 prerelease = "allow"
 environments = [
@@ -96,6 +98,7 @@ override-dependencies = [
 ]
 
 [tool.uv.sources]
+"rsl-rl-lib" = { git = "https://github.com/MrCCaesar/rsl_rl.git", branch = "dev" }
 "isaaclab" = { path = "../IsaacLab/source/isaaclab", editable = true }
 "isaaclab-assets" = { path = "../IsaacLab/source/isaaclab_assets", editable = true }
 "isaaclab-contrib" = { path = "../IsaacLab/source/isaaclab_contrib", editable = true }

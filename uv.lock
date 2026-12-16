@@ -38,6 +38,7 @@ overrides = [
     { name = "websockets", specifier = ">=17.3" },
     { name = "yarl", specifier = ">=1.25.1" },
 ]
+excludes = ["rsl-rl-lib-extras"]
 
 [[package]]
 name = "absl-py"
@@ -1887,7 +1888,6 @@ dependencies = [
     { name = "requests" },
     { name = "resolve-robotics-uri-py" },
     { name = "rich" },
-    { name = "rsl-rl-lib-extras" },
     { name = "scipy" },
     { name = "starlette" },
     { name = "tensorboard" },
@@ -1916,7 +1916,6 @@ all = [
     { name = "rerun-sdk" },
     { name = "rich" },
     { name = "rl-games" },
-    { name = "rsl-rl-lib-extras" },
     { name = "skrl", extra = ["torch", "warp"] },
     { name = "stable-baselines3" },
     { name = "standard-distutils" },
@@ -1999,9 +1998,6 @@ rlinf = [
     { name = "ray", extra = ["default"] },
     { name = "timm" },
     { name = "virtualenv" },
-]
-rsl-rl = [
-    { name = "rsl-rl-lib-extras" },
 ]
 sb3 = [
     { name = "rich" },
@@ -5041,6 +5037,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "isaaclab-dev" },
+    { name = "rsl-rl-lib" },
 ]
 
 [package.optional-dependencies]
@@ -5081,7 +5078,7 @@ rlinf = [
     { name = "isaaclab-dev", extra = ["rlinf"] },
 ]
 rsl-rl = [
-    { name = "isaaclab-dev", extra = ["rsl-rl"] },
+    { name = "isaaclab-dev" },
 ]
 sb3 = [
     { name = "isaaclab-dev", extra = ["sb3"] },
@@ -5148,6 +5145,7 @@ requires-dist = [
     { name = "isaaclab-dev", extras = ["video"], marker = "extra == 'video'", editable = "../IsaacLab" },
     { name = "isaaclab-dev", extras = ["viser"], marker = "extra == 'viser'", editable = "../IsaacLab" },
     { name = "isaaclab-dev", extras = ["wandb"], marker = "extra == 'wandb'", editable = "../IsaacLab" },
+    { name = "rsl-rl-lib", git = "https://github.com/MrCCaesar/rsl_rl.git?branch=dev" },
 ]
 provides-extras = ["all", "dev", "importers", "isaacsim", "leapp", "mimic", "ov", "ovphysx", "ovrtx", "rerun", "rl-games", "rlinf", "rsl-rl", "sb3", "skrl", "skrl-jax", "teleop", "test", "tetrahedralization", "torchrl", "video", "viser", "wandb"]
 
@@ -5386,9 +5384,9 @@ wheels = [
 ]
 
 [[package]]
-name = "rsl-rl-lib-extras"
-version = "6.1.0.0"
-source = { registry = "https://pypi.org/simple" }
+name = "rsl-rl-lib"
+version = "6.1.0"
+source = { git = "https://github.com/MrCCaesar/rsl_rl.git?branch=dev#ed2364882dca70728ac678d431f50b57460b2569" }
 dependencies = [
     { name = "gitpython" },
     { name = "numpy" },
@@ -5397,10 +5395,6 @@ dependencies = [
     { name = "tensorboard" },
     { name = "tensordict" },
     { name = "torch" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/a8/c4/bdcab62cf6520a9d266ce06195da6db5b43407094e456fbf081a5557bbf3/rsl_rl_lib_extras-6.1.0.0.tar.gz", hash = "sha256:c891bc80b2a2060e8986600184315067f91ba1484849fdfa03db0674b87dcf04", size = 116888, upload-time = "2026-12-07T18:43:29.065Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/05/18/f03ba3dd3c1c4763ce17200711b0a29de5c403fa6372a963c90cec1392b9/rsl_rl_lib_extras-6.1.0.0-py3-none-any.whl", hash = "sha256:cf66cb4dd5bfcde8257098c32545e77de17c264a5f33457f7b49ca643ffe4625", size = 159314, upload-time = "2026-12-07T18:43:27.755Z" },
 ]
 
 [[package]]

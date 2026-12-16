@@ -15,6 +15,8 @@ from r3la.tasks.velocity.velocity_env_cfg import (
     RewardsCfg,
 )
 
+from .joints import LEG_JOINT_NAMES, WHEEL_JOINT_NAMES
+
 ##
 # Pre-defined configs
 ##
@@ -60,15 +62,8 @@ class DeeproboticsM20RoughEnvCfg(LocomotionVelocityRoughEnvCfg):
     foot_link_name = ".*_wheel"
 
     # fmt: off
-    leg_joint_names = [
-        "fl_hipx_joint", "fl_hipy_joint", "fl_knee_joint",
-        "fr_hipx_joint", "fr_hipy_joint", "fr_knee_joint",
-        "hl_hipx_joint", "hl_hipy_joint", "hl_knee_joint",
-        "hr_hipx_joint", "hr_hipy_joint", "hr_knee_joint",
-    ]
-    wheel_joint_names = [
-        "fl_wheel_joint", "fr_wheel_joint", "hl_wheel_joint", "hr_wheel_joint",
-    ]
+    leg_joint_names = LEG_JOINT_NAMES
+    wheel_joint_names = WHEEL_JOINT_NAMES
 
     hipx_joint_names = [
         "fl_hipx_joint", "fr_hipx_joint", "hl_hipx_joint", "hr_hipx_joint",

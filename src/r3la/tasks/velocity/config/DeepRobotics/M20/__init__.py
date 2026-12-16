@@ -22,15 +22,24 @@ gym.register(
         "rsl_rl_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:DeeproboticsM20FlatPPORunnerCfg",
         "rsl_rl_sac_cfg_entry_point": f"{agents.__name__}.rsl_rl_sac_cfg:DeeproboticsM20FlatSACRunnerCfg",
         "default_agent": "rsl_rl",
-        "rsl_rl_recurrent_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:DeeproboticsM20FlatPPORunnerRecurrentCfg",
+        "rsl_rl_ppo_se_mlp_cfg_entry_point": f"{agents.__name__}.rsl_rl_se_cfg:M20FlatSEPPOCfg",
+        "rsl_rl_sac_se_mlp_cfg_entry_point": f"{agents.__name__}.rsl_rl_se_cfg:M20FlatSESACCfg",
+        "rsl_rl_ppo_se_gru_cfg_entry_point": f"{agents.__name__}.rsl_rl_se_cfg:M20FlatSERecurrentPPOCfg",
+        "rsl_rl_recurrent_cfg_entry_point": (
+            f"{agents.__name__}.rsl_rl_ppo_cfg:DeeproboticsM20FlatPPORunnerRecurrentCfg"
+        ),
         "rsl_rl_distillation_cfg_entry_point": (
             f"{agents.__name__}.rsl_rl_distillation_cfg:DeeproboticsM20DistillationRunnerCfg"
         ),
         "rsl_rl_distillation_recurrent_cfg_entry_point": (
             f"{agents.__name__}.rsl_rl_distillation_cfg:DeeproboticsM20DistillationRunnerRecurrentCfg"
         ),
-        "rsl_rl_ppo_with_symmetry_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:DeeproboticsM20FlatPPORunnerWithSymmetryCfg",
-        "rsl_rl_sac_with_symmetry_cfg_entry_point": f"{agents.__name__}.rsl_rl_sac_cfg:DeeproboticsM20FlatSACRunnerWithSymmetryCfg",
+        "rsl_rl_ppo_with_symmetry_cfg_entry_point": (
+            f"{agents.__name__}.rsl_rl_ppo_cfg:DeeproboticsM20FlatPPORunnerWithSymmetryCfg"
+        ),
+        "rsl_rl_sac_with_symmetry_cfg_entry_point": (
+            f"{agents.__name__}.rsl_rl_sac_cfg:DeeproboticsM20FlatSACRunnerWithSymmetryCfg"
+        ),
     },
 )
 
@@ -43,6 +52,8 @@ gym.register(
         "rsl_rl_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:DeeproboticsM20RoughPPORunnerCfg",
         "rsl_rl_sac_cfg_entry_point": f"{agents.__name__}.rsl_rl_sac_cfg:DeeproboticsM20RoughSACRunnerCfg",
         "default_agent": "rsl_rl",
+        "rsl_rl_ppo_se_mlp_cfg_entry_point": f"{agents.__name__}.rsl_rl_se_cfg:M20RoughSEPPOCfg",
+        "rsl_rl_sac_se_mlp_cfg_entry_point": f"{agents.__name__}.rsl_rl_se_cfg:M20RoughSESACCfg",
         "rsl_rl_ppo_with_symmetry_cfg_entry_point": (
             f"{agents.__name__}.rsl_rl_ppo_cfg:DeeproboticsM20RoughPPORunnerWithSymmetryCfg"
         ),

@@ -14,17 +14,8 @@
 import math
 from dataclasses import MISSING
 
-from isaaclab_newton.physics import (
-    KaminoPADMMSolverCfg,
-    MJWarpSolverCfg,
-    NewtonCfg,
-    NewtonCollisionPipelineCfg,
-    NewtonShapeCfg,
-    SteelSolverCfg,
-)
-from isaaclab_ov.physics import OvPhysxCfg
-
 import isaaclab.sim as sim_utils
+import isaaclab_newton.physics as newton_physics
 from isaaclab.assets import ArticulationCfg, AssetBaseCfg
 from isaaclab.envs import ManagerBasedRLEnvCfg
 from isaaclab.managers import CurriculumTermCfg as CurrTerm
@@ -42,11 +33,18 @@ from isaaclab.terrains.config.rough import ROUGH_TERRAINS_CFG
 from isaaclab.utils import configclass
 from isaaclab.utils.assets import ISAAC_NUCLEUS_DIR, ISAACLAB_NUCLEUS_DIR
 from isaaclab.utils.noise import UniformNoiseCfg as Unoise
+from isaaclab_newton.physics import (
+    KaminoPADMMSolverCfg,
+    MJWarpSolverCfg,
+    NewtonCfg,
+    NewtonCollisionPipelineCfg,
+    NewtonShapeCfg,
+)
+from isaaclab_ov.physics import OvPhysxCfg
 
 from isaaclab_tasks.utils import PresetCfg
 
 from . import mdp
-
 
 ##
 # Physics backend presets
@@ -73,18 +71,19 @@ class MyPhysicsCfg(PresetCfg):
         debug_mode=False,
         default_shape_cfg=NewtonShapeCfg(margin=0.0, ke=160000.0, kd=1100.0),
     )
-    newton_steel = NewtonCfg(
-        solver_cfg=SteelSolverCfg(
-            update_mass_matrix_interval=2,
-            enable_joint_limits=True,
-            contact_friction_gap_max=0.02,
-            articulation_constraint_max=192,
-            free_body_constraint_max=32,
-        ),
-        collision_cfg=NewtonCollisionPipelineCfg(max_triangle_pairs=12_000_000),
-        num_substeps=2,
-        default_shape_cfg=NewtonShapeCfg(margin=0.01, ke=160000.0, kd=1100.0),
-    )
+    if hasattr(newton_physics, "SteelSolverCfg"):
+        newton_steel = NewtonCfg(
+            solver_cfg=newton_physics.SteelSolverCfg(
+                update_mass_matrix_interval=2,
+                enable_joint_limits=True,
+                contact_friction_gap_max=0.02,
+                articulation_constraint_max=192,
+                free_body_constraint_max=32,
+            ),
+            collision_cfg=NewtonCollisionPipelineCfg(max_triangle_pairs=12_000_000),
+            num_substeps=2,
+            default_shape_cfg=NewtonShapeCfg(margin=0.01, ke=160000.0, kd=1100.0),
+        )
     newton_kamino = NewtonCfg(solver_cfg=KaminoPADMMSolverCfg(max_contacts_per_world=64))
     default = newton_mjwarp
 
