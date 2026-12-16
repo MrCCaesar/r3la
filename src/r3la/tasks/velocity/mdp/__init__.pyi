@@ -41,43 +41,45 @@ __all__ = [
     "ang_vel_z_l2_lateral_cmd",
 ]
 
-from .cirriculums import gait_level_modify_reward_weight, command_levels_vel
+from isaaclab.envs.mdp import *
+
+from isaaclab_tasks.core.velocity.mdp import *
+
+from .cirriculums import command_levels_vel, gait_level_modify_reward_weight
+from .commands import UniformThresholdVelocityCommandCfg
 from .rewards import (
-    joint_pos_target_l2,
-    action_smooth_l2,
-    joint_power,
-    stand_still_without_cmd,
-    joint_pos_penalty,
-    joint_pos_penalty_except_turn_side_cmd,
-    wheel_vel_penalty,
     GaitReward,
-    joint_mirror,
+    RotationGaitSymmetry,
     action_mirror,
+    action_smooth_l2,
     action_sync,
+    ang_vel_z_l2_lateral_cmd,
+    bad_orientation_2,
+    bad_orientation_penalty,
+    feet_air_time_ang_z_cmd_lite3,
+    feet_air_time_ang_z_cmd_M20,
+    feet_air_time_including_ang_z,
+    feet_air_time_lin_xy_cmd,
     feet_air_time_variance_penalty,
+    feet_air_time_x_neg_cmd,
     feet_contact,
     feet_contact_without_cmd,
-    feet_stumble,
-    feet_distance_y_exp,
     feet_distance_xy_exp,
+    feet_distance_y_exp,
     feet_height,
     feet_height_body,
     feet_slide,
     feet_slide_ang_z_cmd,
-    phase_foot_trajectory_exp,
+    feet_stumble,
     foot_impact_velocity,
-    upward,
-    feet_air_time_lin_xy_cmd,
-    feet_air_time_x_neg_cmd,
-    feet_air_time_ang_z_cmd_lite3,
-    feet_air_time_ang_z_cmd_M20,
-    feet_air_time_including_ang_z,
+    joint_mirror,
+    joint_pos_penalty,
+    joint_pos_penalty_except_turn_side_cmd,
+    joint_pos_target_l2,
+    joint_power,
+    phase_foot_trajectory_exp,
     rotation_gait_status,
-    RotationGaitSymmetry,
-    bad_orientation_penalty,
-    bad_orientation_2,
-    ang_vel_z_l2_lateral_cmd,
+    stand_still_without_cmd,
+    upward,
+    wheel_vel_penalty,
 )
-from .commands import UniformThresholdVelocityCommandCfg
-from isaaclab.envs.mdp import *
-from isaaclab_tasks.core.velocity.mdp import *

@@ -20,6 +20,9 @@ if TYPE_CHECKING:
     from isaaclab.sensors import ContactSensor, RayCaster
 
 
+_ROBOT_CFG = SceneEntityCfg("robot")
+
+
 def joint_pos_target_l2(env: ManagerBasedRLEnv, target: float, asset_cfg: SceneEntityCfg) -> torch.Tensor:
     """Penalize joint position deviation from a target value."""
     # extract the used quantities (to enable type-hinting)
@@ -47,7 +50,7 @@ def action_smooth_l2(env: ManagerBasedRLEnv) -> torch.Tensor:
     return reward
 
 
-def joint_power(env: ManagerBasedRLEnv, asset_cfg: SceneEntityCfg = SceneEntityCfg("robot")) -> torch.Tensor:
+def joint_power(env: ManagerBasedRLEnv, asset_cfg: SceneEntityCfg = _ROBOT_CFG) -> torch.Tensor:
     """Reward joint_power"""
     # extract the used quantities (to enable type-hinting)
     asset: Articulation = env.scene[asset_cfg.name]
@@ -66,7 +69,7 @@ def stand_still_without_cmd(
     env: ManagerBasedRLEnv,
     command_name: str,
     command_threshold: float,
-    asset_cfg: SceneEntityCfg = SceneEntityCfg("robot"),
+    asset_cfg: SceneEntityCfg = _ROBOT_CFG,
 ) -> torch.Tensor:
     """Penalize joint positions that deviate from the default one when no command."""
     # extract the used quantities (to enable type-hinting)
@@ -176,7 +179,7 @@ def wheel_vel_penalty(
     command_name: str,
     velocity_threshold: float,
     command_threshold: float,
-    asset_cfg: SceneEntityCfg = SceneEntityCfg("robot"),
+    asset_cfg: SceneEntityCfg = _ROBOT_CFG,
 ) -> torch.Tensor:
     asset: Articulation = env.scene[asset_cfg.name]
     cmd = torch.linalg.norm(env.command_manager.get_command(command_name), dim=1)
@@ -197,7 +200,7 @@ def wheel_vel_penalty(
 class GaitReward(ManagerTermBase):
     """Gait enforcing reward term for quadrupeds.
 
-    This reward penalizes contact timing differences between selected foot pairs defined in :attr:`synced_feet_pair_names`
+    This reward penalizes contact timing differences between foot pairs defined in :attr:`synced_feet_pair_names`
     to bias the policy towards a desired gait, i.e trotting, bounding, or pacing. Note that this reward is only for
     quadrupedal gaits with two pairs of synchronized feet.
     """
@@ -439,7 +442,7 @@ def feet_stumble(env: ManagerBasedRLEnv, sensor_cfg: SceneEntityCfg) -> torch.Te
 
 
 def feet_distance_y_exp(
-    env: ManagerBasedRLEnv, stance_width: float, std: float, asset_cfg: SceneEntityCfg = SceneEntityCfg("robot")
+    env: ManagerBasedRLEnv, stance_width: float, std: float, asset_cfg: SceneEntityCfg = _ROBOT_CFG
 ) -> torch.Tensor:
     asset: RigidObject = env.scene[asset_cfg.name]
     cur_footsteps_translated = asset.data.body_link_pos_w.torch[
@@ -468,7 +471,7 @@ def feet_distance_xy_exp(
     stance_width: float,
     stance_length: float,
     std: float,
-    asset_cfg: SceneEntityCfg = SceneEntityCfg("robot"),
+    asset_cfg: SceneEntityCfg = _ROBOT_CFG,
 ) -> torch.Tensor:
     asset: RigidObject = env.scene[asset_cfg.name]
 
@@ -561,7 +564,7 @@ def feet_height_body(
 
 
 def feet_slide(
-    env: ManagerBasedRLEnv, sensor_cfg: SceneEntityCfg, asset_cfg: SceneEntityCfg = SceneEntityCfg("robot")
+    env: ManagerBasedRLEnv, sensor_cfg: SceneEntityCfg, asset_cfg: SceneEntityCfg = _ROBOT_CFG
 ) -> torch.Tensor:
     """Penalize feet sliding.
 
@@ -599,7 +602,7 @@ def feet_slide_ang_z_cmd(
     env: ManagerBasedRLEnv,
     command_name: str,
     sensor_cfg: SceneEntityCfg,
-    asset_cfg: SceneEntityCfg = SceneEntityCfg("robot"),
+    asset_cfg: SceneEntityCfg = _ROBOT_CFG,
     cmd_lin_threshold: float = 0.1,
     cmd_ang_threshold: float = 0.1,
 ) -> torch.Tensor:
@@ -709,7 +712,7 @@ def phase_foot_trajectory_exp(
     dq_dS = torch.zeros_like(S)
     dz_dS = torch.zeros_like(S)
 
-    stance_mask = S < stance_span
+    stance_mask = stance_span > S
     if stance_mask.any():
         s_stance = S / stance_span
         q_stance = tau * (1.0 - 2.0 * s_stance)
@@ -791,7 +794,7 @@ def phase_foot_trajectory_exp(
 def foot_impact_velocity(
     env,
     sensor_cfg: SceneEntityCfg,
-    asset_cfg: SceneEntityCfg = SceneEntityCfg("robot"),
+    asset_cfg: SceneEntityCfg = _ROBOT_CFG,
     speed_threshold: float = 0.10,
 ) -> torch.Tensor:
     contact_sensor: ContactSensor = env.scene.sensors[sensor_cfg.name]
@@ -807,7 +810,7 @@ def foot_impact_velocity(
     return penalty
 
 
-def upward(env: ManagerBasedRLEnv, asset_cfg: SceneEntityCfg = SceneEntityCfg("robot")) -> torch.Tensor:
+def upward(env: ManagerBasedRLEnv, asset_cfg: SceneEntityCfg = _ROBOT_CFG) -> torch.Tensor:
     """Penalize z-axis base linear velocity using L2 squared kernel."""
     # extract the used quantities (to enable type-hinting)
     asset: RigidObject = env.scene[asset_cfg.name]
@@ -886,7 +889,7 @@ def feet_air_time_ang_z_cmd_M20(
     threshold: float,
     cmd_threshold: float = 0.1,
     foot_height_threshold: float = 0.05,
-    asset_cfg: SceneEntityCfg = SceneEntityCfg("robot"),
+    asset_cfg: SceneEntityCfg = _ROBOT_CFG,
 ) -> torch.Tensor:
     """Air-time reward gated by yaw command and minimum foot clearance."""
     contact_sensor: ContactSensor = env.scene.sensors[sensor_cfg.name]
@@ -1030,7 +1033,7 @@ class RotationGaitSymmetry(ManagerTermBase):
     is significant (rotating in place).
     """
 
-    def __init__(self, cfg: RewTerm, env: ManagerBasedRLEnv):
+    def __init__(self, cfg: RewardTermCfg, env: ManagerBasedRLEnv):
         super().__init__(cfg, env)
         self.command_name: str = cfg.params["command_name"]
         self.lin_vel_threshold: float = cfg.params["lin_vel_threshold"]
@@ -1104,9 +1107,7 @@ class RotationGaitSymmetry(ManagerTermBase):
         return reward
 
 
-def bad_orientation_penalty(
-    env: ManagerBasedRLEnv, asset_cfg: SceneEntityCfg = SceneEntityCfg("robot")
-) -> torch.Tensor:
+def bad_orientation_penalty(env: ManagerBasedRLEnv, asset_cfg: SceneEntityCfg = _ROBOT_CFG) -> torch.Tensor:
     """Penalty based on bad_orientation_2 condition.
 
     Returns 1.0 when orientation is considered bad (including back-up flip),
@@ -1121,7 +1122,7 @@ def bad_orientation_penalty(
 
 def bad_orientation_2(
     env: ManagerBasedRLEnv,
-    asset_cfg: SceneEntityCfg = SceneEntityCfg("robot"),  # type: ignore
+    asset_cfg: SceneEntityCfg = _ROBOT_CFG,  # type: ignore
 ) -> torch.Tensor:
     """Terminate when the asset's orientation is too far from the desired orientation limits.
 

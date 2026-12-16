@@ -5,17 +5,17 @@
 
 """Configuration for the Unitree Go2 velocity-tracking environment on rough terrain."""
 
+from isaaclab.managers import ObservationGroupCfg as ObsGroup
+from isaaclab.managers import ObservationTermCfg as ObsTerm
 from isaaclab.managers import RewardTermCfg as RewTerm
 from isaaclab.managers import SceneEntityCfg
 from isaaclab.utils import configclass, replace
-
-from isaaclab_assets.robots.unitree import UNITREE_GO2_CFG
+from isaaclab.utils.noise import UniformNoiseCfg as Unoise
 
 import isaaclab_tasks.core.velocity.mdp as mdp
 from isaaclab_tasks.core.velocity.velocity_env_cfg import LocomotionVelocityRoughEnvCfg, ObservationsCfg, RewardsCfg
-from isaaclab.managers import ObservationGroupCfg as ObsGroup
-from isaaclab.managers import ObservationTermCfg as ObsTerm
-from isaaclab.utils.noise import UniformNoiseCfg as Unoise
+
+from isaaclab_assets.robots.unitree import UNITREE_GO2_CFG
 
 # UNITREE_GO2_CFG.init_state.pos is (0, 0, 0.4) -- the asset's own authored standing height.
 _GO2_STANDING_HEIGHT = 0.4
@@ -37,10 +37,11 @@ class UnitreeGo2Rewards(RewardsCfg):
         params={"target_height": _GO2_STANDING_HEIGHT},
     )
 
+
 @configclass
 class UnitreeGo2ObservationsCfg(ObservationsCfg):
-    """ Adds a proprioceptive observation group to the shared velocity observations. """
-    
+    """Adds a proprioceptive observation group to the shared velocity observations."""
+
     @configclass
     class PropriceptionCfg(ObsGroup):
         """Observations for policy group."""
