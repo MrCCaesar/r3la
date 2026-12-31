@@ -1,10 +1,12 @@
 # TrustLoco 复现进度 · r3la
 
-2026-12-31 · [统一需求修订 17](requirements.md) · [本仓方案](technical-design.md) · [设计决策](decisions.md) · [实验记录](experiments.md) · [rsl_rl 进度](../../../../rsl_rl/docs/issues/trust-loco-reproduction/state.md)
+2026-12-31 · [需求修订 18](requirements.md) · [本仓方案](technical-design.md) · [设计决策](decisions.md) · [实验记录](experiments.md) · [rsl_rl 进度](../../../../rsl_rl/docs/issues/trust-loco-reproduction/state.md)
 
 ## 当前进度
 
-- **修订 17 交付**　已确认两仓分别提交并推送至 `origin/codex/trustloco`。范围含归并文档及旧目录清理，r3la 另含用户设置的 `run_name = "ReproductionRun"`。排除其余改动。提交前已核对远端同名分支尚未创建，首次推送将包含各仓此前的四个本地提交。两仓专项检查及 rsl_rl 全库检查通过，r3la 全库仍有与归并前相同的五类失败，需另行处理。交付验收以远端分支与本地提交号一致为准。
+- **修订 18**　已更新 [README](../../../README.md#准备环境)，覆盖环境准备、训练与续训、播放、视觉标定、评估和实机接入边界。13 个 Bash 示例通过语法检查，18 项测试通过。两种融合方式的学生权重提取通过 CPU 对照，合成深度打包结果与仿真一致。详见 [README 核验](experiments.md#readme-核验)。
+- **交付范围**　仅提交 r3la 的 README 和本目录工作记录，交付时核对本地提交与 `origin/codex/trustloco` 是否一致。文档专项检查通过，全仓仍有五类存量问题，保持开放。未改业务代码或 rsl_rl。
+- **修订 17 交付**　归并文档、旧目录清理和用户的 Go2W 配置（`run_name = "ReproductionRun"`）已推送，已核验 r3la `acc466e` 和 rsl_rl `9afecf8` 分别与各自远端一致。
 - **文档归并**　两仓统一使用 `docs/issues/trust-loco-reproduction/`。修订 16 仅整理文档，当时未提交或推送。原目录的 41 份 Markdown 正文和 8 个附件已核对。详见[归并核验](experiments.md#文档归并核验)。
 - **复现基线**　r3la `19885f8`、rsl_rl `07c439b`。Isaac Lab 原生训练入口，默认 Newton MJWarp，55 维单帧、11 帧历史、825 维 critic。默认规模已完成短训，长期训练、全量标定、论文规模对照和实机验证仍未完成。
 - **性能**　[Go2W 专项](experiments.md#go2w-训练性能)已停止 N1，未接入正式流程。5 万轮 ≤ 24 小时的目标尚未达成。

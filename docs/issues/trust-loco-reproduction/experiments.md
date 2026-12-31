@@ -572,3 +572,15 @@ AE 的 32→64 通道 3×3 卷积反向平均 31.70 ms/批。TCF 的 4→8 通�
 2026-12-31 · 对照两仓合并前的文件快照，核对 13 个目录的 41 份 Markdown 正文、修订历史和 8 个附件。两仓统一需求相同。性能专项沿用原编号并加章节前缀。相对链接按两个仓库同级检出核验，CUDA 分析引用按本地 dev 提交 `7729fec` 核对。历史实验的 `/tmp` 链接仅指向原主机上的临时材料。
 
 两仓在隔离副本中以原 HEAD 为基准，使用同一份工作区源码分别检查归并前后的文档。文档专项及差异检查通过。全量 `pre-commit run --all-files` 中 rsl_rl 通过，r3la 仍有 Ruff 检查、Ruff 格式、YAML、文件结尾、拼写五类既有失败，未应用自动修改。原始检查日志保存在本机 `/tmp/merge-trust-docs.T7RCavYO/` 下各仓库的 `baseline-full.log` 与 `final-full.log`。
+
+## README 核验
+
+2026-12-31 · E30 · r3la 基线 `acc466e`，rsl_rl `9afecf8`，Isaac Lab `618b1d313`。本轮仅验证文档与现有接口。短训练、续训、Viser、录像与仿真回放沿用 E28 和 E29 的记录，未启动新训练、全量标定、512 回合评估或实机控制。
+
+- 用本机缓存离线预演安装。普通同步会移除已有的 coverage 和 pytest-cov，加入 `--inexact` 后解析 458 个包，预演无变更。核对原生训练和三个 TrustLoco 脚本的 `--help`，13 个 Bash 示例通过 `bash -n`，检查了参数名、页内锚点和仓库内链接。
+- 在 CPU 上运行 r3la 的 `tests/trustloco/test_protocol.py`（5 项）和 rsl_rl 的 TrustLoco PPO、TrustFusion、VisualTrust 测试（13 项），全部通过。
+- 用 E28 的 `base/model_3.pt`（TCF）和 `video/model_1.pt`（MLP）分别执行 README 的提取示例。重新加载权重，核对原模型摘要。对每种网络以 4 路输入运行 11 个控制步，第 0、5、10 步更新深度，第 7 步后重置其中一路。动作、GRU 隐状态和保持的视觉特征与原算法 `get_policy()` 逐元素相等，动作有限。
+- 用 5 张合成米制轴向深度图测试打包示例，将来源标为 `synthetic`。反序列化后核对预处理版本，结果与 `axial_depth` 对轴向输入取余弦系数 1 时逐元素一致。未使用实测遮挡帧。
+- 在隔离副本中对照基线与修改后文件，避免自动修复影响工作树。本次四份 Markdown 的专项检查通过。`pre-commit run --all-files` 的 Ruff 检查、Ruff 格式、YAML、文件结尾和拼写仍失败。排序对比仅减少了 README 的一条拼写告警。其余问题超出本次文档范围，仍待处理。
+
+临时核验材料位于本机 `/tmp/trust-readme.0r57FPna/`，包括 `sync-inexact.log`、各入口的 `*.help`、`doc_check.py`、`protocol.log`、`rl.log`、`compare.py`、`compare.log`、`package/`、`baseline.log`、`final-docs.log` 与 `final.log`。
