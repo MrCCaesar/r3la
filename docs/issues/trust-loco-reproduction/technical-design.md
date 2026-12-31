@@ -4,7 +4,7 @@
 
 **Go2-W 从头训练，单帧 55 维，11 帧共 605 维，critic 825 维。** 在同一轮 PPO 中同时训练共享策略、教师编码器和学生分支。 采用 Isaac Lab 的 `ManagerBasedRLEnv`，环境只提供一组本体时序观测，训练器从中拆出当前帧和历史窗口。训练时用已知掩码教会策略如何处理缺失深度。部署前另用干净轨迹建立视觉记忆库，再用遮挡数据标定全局拒绝阈值。只完成 PPO 训练还不能验证抗视觉退化能力。
 
-配套文档位于同级工作树的 [rsl_rl 算法专项方案](../../../../rsl_rl/docs/issues/trustloco/technical-design.md)。跨仓链接以两个仓库同级检出为前提。工作树已实现修订 7，旧提交 `47e0dfc` 的短训练见 [E07](experiments.md)。修订 3 执行器和训练验证见 [E09–E10](experiments.md)，尚未完成论文规模的正式实验。
+配套文档位于同级工作树的 [rsl_rl 算法专项方案](../../../../rsl_rl/docs/issues/trust-loco-reproduction/technical-design.md)。跨仓链接以两个仓库同级检出为前提。工作树已实现修订 7，旧提交 `47e0dfc` 的短训练见 [E07](experiments.md)。修订 3 执行器和训练验证见 [E09–E10](experiments.md)，尚未完成论文规模的正式实验。
 
 **修订 7。** 从 `isaaclab train --task R3la-TrustLoco-Go2W` 直接进入本地 TrustLocoPPO。默认物理、网络和课程保持不变。功能对照见 §4，启动与续训命令见[运行指南](runbook.md)。
 
@@ -29,7 +29,7 @@
 ### 1.1 基线和依赖
 
 - r3la 本地 `master@57251b0`。沿用 [任务发现入口](../../../src/r3la/tasks/__init__.py)、[注册约定](../../../src/r3la/tasks/velocity/config/Unitree/__init__.py) 和 [注册测试](../../../tests/test_registration.py)。现有 Unitree 任务是 Go2，M20 的动作数量相同也不能代替 Go2-W 的惯量、轮子和相机。保留现有 velocity 任务与独立蒸馏工作流。
-- rsl_rl 本地 `main@ed23648`。以 `rsl-rl-lib 6.1.0` 为目标。不能把作者仓库中的同名包放入 Python 搜索路径。详见 [本地 API 核对](../../../../rsl_rl/docs/issues/trustloco/experiments.md)。
+- rsl_rl 本地 `main@ed23648`。以 `rsl-rl-lib 6.1.0` 为目标。不能把作者仓库中的同名包放入 Python 搜索路径。详见 [本地 API 核对](../../../../rsl_rl/docs/issues/trust-loco-reproduction/experiments.md)。
 - [项目配置](../../../pyproject.toml) 使用 Python 3.12 和相邻的 `../IsaacLab`。本机检查的是 `/home/sevnce-mr/IsaacLab`，VERSION 为 3.1.0，提交 `618b1d3`。工作树父目录已映射该检出。独立环境排除 `rsl-rl-lib-extras`，使用同级 `../rsl_rl` 的可编辑安装。依赖与启动方式见[运行指南](runbook.md)。
 - 当前默认 `physics=newton_mjwarp`。参照本机 [速度任务公共配置](/home/sevnce-mr/IsaacLab/source/isaaclab_tasks/isaaclab_tasks/core/velocity/velocity_env_cfg.py#L379) 和 [Go2 注册](/home/sevnce-mr/IsaacLab/source/isaaclab_tasks/isaaclab_tasks/core/velocity/config/go2/__init__.py#L15) 组合管理器项。原版单类调用顺序需要显式对齐，当前没有必须自写 step 的功能。OVPhysX 上的子步和接触核对见 [E09](experiments.md)。需要 OVPhysX 对照时显式选择 `physics=ovphysx`。
 

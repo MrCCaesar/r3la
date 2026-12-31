@@ -21,6 +21,7 @@ class Go2WRunnerCfg(RslRlOnPolicyRunnerCfg):
     max_iterations = 50000
     save_interval = 100
     experiment_name = "trustloco_go2w"
+    run_name = "ReproductionRun"
     obs_groups = {"actor": ["current"], "critic": ["current", "scan", "velocity", "priv", "history"]}
     actor = RslRlMLPModelCfg(
         class_name="rsl_rl.models.trustloco:TrustLocoActor",
