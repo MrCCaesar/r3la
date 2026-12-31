@@ -5,8 +5,8 @@ import torch
 from isaaclab.envs import mdp
 from isaaclab.managers import ManagerTermBase
 
+from ..terrains import FLAT, GAP, PLATFORM, STAIRS
 from .observations import filtered_contact
-from .terrain import FLAT, GAP, PLATFORM, STAIRS
 
 
 def target(env):

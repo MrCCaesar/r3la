@@ -10,17 +10,16 @@ from rsl_rl.modules.visual_trust import PREPROCESS
 
 @torch.no_grad()
 def collect(args):
-    runner = make_runner(args)
-    policy = runner.get_inference_policy()
-    env = runner.env
-    obs = env.get_observations()
-    state = policy.initial_state(obs["policy"])
-    visible = torch.ones(args.num_envs, 25, dtype=torch.bool, device=args.device)
-    capacity = 400 if args.split == "bank" else 100
-    rng = random.Random(args.seed)
-    frames = []
-    seen = ended = 0
-    try:
+    with make_runner(args) as runner:
+        policy = runner.get_inference_policy()
+        env = runner.env
+        obs = env.get_observations()
+        state = policy.initial_state(obs["policy"])
+        visible = torch.ones(args.num_envs, 25, dtype=torch.bool, device=args.device)
+        capacity = 400 if args.split == "bank" else 100
+        rng = random.Random(args.seed)
+        frames = []
+        seen = ended = 0
         for step in range(2000):
             fresh = bool(obs["frame_new"][0])
             if fresh:
@@ -59,8 +58,6 @@ def collect(args):
                 ),
                 stream,
             )
-    finally:
-        env.close()
 
 
 if __name__ == "__main__":

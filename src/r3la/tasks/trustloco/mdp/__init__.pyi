@@ -3,15 +3,8 @@ __all__ = [
     "CourseCfg",
     "CourseRecorder",
     "DepthCamera",
-    "FLAT",
-    "GAP",
     "JointAcceleration",
-    "PLATFORM",
-    "ParkourImporter",
-    "ParkourMap",
-    "ParkourMapCfg",
     "RandomizeDomain",
-    "STAIRS",
     "TorqueChange",
     "action_change",
     "axial_depth",
@@ -21,7 +14,6 @@ __all__ = [
     "filtered_contact",
     "frame_new",
     "heading",
-    "lane",
     "levels",
     "orientation",
     "outside",
@@ -61,4 +53,3 @@ from .rewards import (
     vertical,
 )
 from .terminations import base_collision, outside, success, tilt, timeout
-from .terrain import FLAT, GAP, PLATFORM, STAIRS, ParkourImporter, ParkourMap, ParkourMapCfg, lane

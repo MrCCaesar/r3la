@@ -215,10 +215,11 @@ def test_newton_default_contacts():
     cfg = parse_env_cfg("R3la-TrustLoco-Go2W", num_envs=4, device="cuda:0")
     cfg.seed = 0
     grid = cfg.scene.terrain.terrain_generator
-    grid.num_rows, grid.num_cols, grid.seed = 1, 4, 0
+    grid.num_rows, grid.num_cols = 1, 4
     env = gym.make("R3la-TrustLoco-Go2W", cfg=cfg).unwrapped
     try:
         obs, _ = env.reset()
+        assert grid.seed == cfg.seed
         solver = env.sim.backend_manager.backend.solver
         assert solver.mj_model.nmesh == 1 and solver.mj_model.nhfield == 0
         mu = wp.to_torch(solver.mjw_model.geom_friction)[:, :, 0]

@@ -2,6 +2,8 @@
 
 from dataclasses import MISSING
 
+from isaaclab_visualizers.viser import ViserBackendCfg
+
 import isaaclab.sim as sim_utils
 from isaaclab.assets import ArticulationCfg
 from isaaclab.envs import ManagerBasedRLEnvCfg
@@ -20,12 +22,14 @@ from isaaclab.scene import InteractiveSceneCfg
 from isaaclab.sensors import ContactSensorCfg
 from isaaclab.terrains import TerrainImporterCfg
 from isaaclab.utils import configclass
+from isaaclab.visualizers import VisualizerCfg
 from isaaclab_ov.physics import OvPhysxCfg
 
 from isaaclab_tasks.core.velocity.velocity_env_cfg import RoughPhysicsCfg
 from isaaclab_tasks.utils import PresetCfg
+from isaaclab_tasks.utils.presets import MultiBackendVisualizerCfg
 
-from . import mdp
+from . import mdp, terrains
 
 
 @configclass
@@ -40,10 +44,10 @@ class SceneCfg(InteractiveSceneCfg):
     robot: ArticulationCfg = MISSING
     contact_forces: ContactSensorCfg = MISSING
     terrain = TerrainImporterCfg(
-        class_type=mdp.ParkourImporter,
+        class_type=terrains.ParkourImporter,
         prim_path="/World/ground",
         terrain_type="generator",
-        terrain_generator=mdp.ParkourMapCfg(),
+        terrain_generator=terrains.ParkourMapCfg(),
         collision_group=-1,
         max_init_terrain_level=5,
         visual_material=None,
@@ -189,7 +193,15 @@ class RecordersCfg(RecorderManagerBaseCfg):
 @configclass
 class TrustLocoEnvCfg(ManagerBasedRLEnvCfg):
     sim: sim_utils.SimulationCfg = sim_utils.SimulationCfg(
-        dt=0.005, use_newton_actuators=False, render_interval=4, physics=PhysicsCfg()
+        dt=0.005,
+        use_newton_actuators=False,
+        render_interval=4,
+        physics=PhysicsCfg(),
+        visualizer_cfgs=VisualizerCfg(
+            backend=MultiBackendVisualizerCfg(viser=ViserBackendCfg(bind_address="127.0.0.1")),
+            eye=(2.0, 6.0, 6.0),
+            lookat=(9.0, 13.0, 0.0),
+        ),
     )
     decimation: int = 4
     episode_length_s: float = 20.0

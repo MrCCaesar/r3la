@@ -8,14 +8,13 @@ from isaaclab.utils.warp.ops import convert_to_warp_mesh
 from r3la.tasks.trustloco import mdp
 from r3la.tasks.trustloco.config.Unitree.Go2W.parkour_env_cfg import Go2WEnvCfg
 from r3la.tasks.trustloco.mdp.depth import axial_depth, pinhole
-from r3la.tasks.trustloco.mdp.terrain import (
+from r3la.tasks.trustloco.terrains import (
     GAP,
     PLATFORM,
     STAIRS,
     ParkourImporter,
     ParkourMap,
     ParkourMapCfg,
-    lane,
 )
 
 
@@ -54,16 +53,32 @@ def test_cliff_uses_lower_neighbor():
     torch.testing.assert_close(t.scan(torch.tensor([[0.0, 0.0], [1.0, 1.0]])), torch.tensor([-0.5, -0.7]))
 
 
+def _sample_mesh(mesh, cfg):
+    t = object.__new__(ParkourImporter)
+    t.device = "cpu"
+    t.scale = cfg.horizontal_scale
+    t.edge = torch.as_tensor(mesh.metadata["edges"])
+    t.ray_mesh = convert_to_warp_mesh(mesh.vertices, mesh.faces, t.device)
+    return t._sample_surface()
+
+
 @pytest.mark.parametrize("kind", [GAP, PLATFORM, STAIRS])
 def test_progressive_geometry(kind):
-    h, goals = lane(kind, 1.0, 33.0, 0.05, np.random.default_rng(0), True)
+    cfg = ParkourMapCfg(
+        num_rows=1, num_cols=1, size=(33.0, 4.0), border_width=0, seed=0, only_kind=kind, progressive=True, roughness=0
+    )
+    mesh = ParkourMap(cfg, "cpu").terrain_mesh
+    goals = mesh.metadata["goals"][0, 0]
+    h = _sample_mesh(mesh, cfg)[:, 40].numpy()
+    assert mesh.metadata["counts"].item() == 11
     assert len(goals) == 11 and np.all(np.diff(goals) > 0)
     if kind == GAP:
         assert (h[580:600] < 0).sum() == 18
     elif kind == PLATFORM:
-        assert h.max() == pytest.approx(0.8)
+        assert mesh.bounds[1, 2] == pytest.approx(0.8)
+        assert h.max() == pytest.approx(0.8, abs=1e-5)
     else:
-        assert np.diff(h).max() == pytest.approx(0.2)
+        assert np.diff(h).max() == pytest.approx(0.2, abs=1e-5)
 
 
 def test_parkour_surface_and_vertical_walls():
@@ -78,20 +93,16 @@ def test_parkour_surface_and_vertical_walls():
     assert np.allclose(normals[:, 2], np.round(normals[:, 2]))
     assert {tuple(n) for n in np.round(normals, 4)} == {(0, 0, 1), (1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0)}
     # Ray-test both sides of every design edge, independent of triangle order.
-    t = object.__new__(ParkourImporter)
-    t.device = "cpu"
-    t.scale = cfg.horizontal_scale
-    t.edge = torch.as_tensor(mesh.metadata["edges"])
-    t.ray_mesh = convert_to_warp_mesh(mesh.vertices, mesh.faces, t.device)
-    z = t._sample_surface()
-    edge = torch.zeros_like(t.edge)
+    z = _sample_mesh(mesh, cfg)
+    expected = torch.as_tensor(mesh.metadata["edges"])
+    edge = torch.zeros_like(expected)
     dx = z.diff(dim=0).abs() > 0.025
     dy = z.diff(dim=1).abs() > 0.025
     edge[:-1] |= dx
     edge[1:] |= dx
     edge[:, :-1] |= dy
     edge[:, 1:] |= dy
-    assert torch.equal(t.edge, edge)
+    assert torch.equal(expected, edge)
     assert not edge[:, 100:180].any()
     for kind, lo, hi in [(PLATFORM, 28, 36), (GAP, 20, 28), (STAIRS, 44, 56)]:
         y = 100 + 80 * kind

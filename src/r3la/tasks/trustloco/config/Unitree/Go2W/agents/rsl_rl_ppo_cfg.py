@@ -6,6 +6,7 @@ from isaaclab_rl.rsl_rl import RslRlMLPModelCfg, RslRlOnPolicyRunnerCfg, RslRlPp
 @configclass
 class TrustLocoPpoCfg(RslRlPpoAlgorithmCfg):
     frame_width: int = 55
+    mlp_fusion: bool = False
     student_start: int = 3000
     student_end: int = 5000
     mask_start: int = 7000
@@ -13,6 +14,8 @@ class TrustLocoPpoCfg(RslRlPpoAlgorithmCfg):
 
 @configclass
 class Go2WRunnerCfg(RslRlOnPolicyRunnerCfg):
+    class_name = "r3la.tasks.trustloco.runner:TrustLocoRunner"
+    init_at_random_ep_len = False
     seed = 0
     num_steps_per_env = 24
     max_iterations = 50000

@@ -7,7 +7,7 @@ from isaaclab.managers import CommandTerm, CommandTermCfg
 from isaaclab.utils import configclass
 from isaaclab.utils.math import euler_xyz_from_quat, wrap_to_pi
 
-from .terrain import FLAT, GAP, PLATFORM
+from ..terrains import FLAT, GAP, PLATFORM
 
 
 class Course(CommandTerm):

@@ -299,3 +299,52 @@ Newton MJWarp 在 RTX A5000 上完成 4 环境 × 24 步 × 4 轮，退出码 0�
 切换后，原先未跟踪的三个议题目录中文件的 SHA-256 均一致，本地远程跟踪引用未变。rsl_rl 的 dev 分支忽略 `graphify-out/`，切换后两处已有输出目录显示为未跟踪，均保留在原处。
 
 在临时副本复核本次改动，两仓专项检查和 rsl_rl 的 `pre-commit run --all-files` 通过。r3la 全仓的 Ruff 检查、Ruff 格式化、YAML、文件结尾及拼写仍失败，与上次全仓检查日志按行排序后比较一致。检查工具的自动修改仅留在临时副本。日志位于 `/tmp/trust-handoff-AOQc3u/{r3la,rsl_rl}-all.log`。
+
+## E26 · 2026-12-31 · 子地形拆分前后的一致性
+
+重构前从 r3la `6402db7` 的 `mdp.terrain.ParkourMap` 取样。重构后改为 `terrains.ParkourMap`。两次均在主目录使用同一 Python 环境，在 CPU 上逐组构造网格。临时脚本和两份摘要位于 `/tmp/trust-viz-p09yQEP9/{geometry.py,expected,actual}`。
+
+- seed 0，默认 10×40 与 1×4 短训练地图。
+- seed 123，3×7、固定等级 7，无边框，无粗糙度。
+- seed 42，四种类别分别生成 1×1、固定等级 9 的 18×4 m 常规赛道和 33×4 m 渐进赛道，共 8 组。
+
+对顶点、三角面、原点、类别、航点、横向偏移、航点数和边缘掩码分别比较数据类型、形状和连续字节的 SHA-256。11 组共 88 个数组全部匹配。默认全图为单个网格，5,499,152 个顶点和 10,759,706 个三角面。顶点摘要为 `d0d700f52c0c522bc5246e27f853824c0e846efa0fcbc3a96741d47ddf643769`，面摘要为 `6669c1dd7eb6f8193435b09c0555e56181e5a659a2ad7c2be7f8c241f84857e2`。这些结果针对所列输入，不断言不同运行的 PPO 轨迹完全相同。
+
+渐进测试改用网格射线高度。首次测试高台采样为 0.80000114 m，超出原先检查解析轮廓所用的默认容差。保留网格最高点为 0.8 m 的断言，射线结果单独采用 0.00001 m 绝对容差。重跑 `tests/trustloco` 和 `tests/test_registration.py`，共 24 项通过，包含两种物理后端和启动参数。
+
+## E27 · 2026-12-31 · 原生启动器、Viser 和 PPO
+
+在 r3la 主目录使用 RTX A5000、Newton MJWarp、CUDA 0，OMP 和 MKL 各 2 线程。临时日志目录为 `/tmp/trust-viz-p09yQEP9/`。三条脚本的帮助均列出 `--visualizer` 和 `--viz`。
+
+- 短训练 `--smoke` 使用 4 个环境，每轮 24 步，共 4 轮。重构前开启 Viser、重构后开启 Viser、重构后省略可视化参数共三次，每次 26 个损失值均有限并生成 `model_3.pt`。默认配置记录 `visualizer=null`，未启动网页。
+- 第一次探测只连接 WebSocket，收到初始化包后随训练结束关闭。补发客户端相机消息后，重构后的短训练实测回环监听、首页 HTTP 200、协议 `viser-v1.1.1`、12 条批量网格消息、连续场景更新和训练曲线。见 `post.probe`。退出日志确认服务关闭。
+- 使用无可视化短训练的检查点，以 `--kind 3 --seed 45 --num-envs 2 --method bypass --episodes 1 --viz viser` 回放，生成协议、回合和摘要。首回合 62.02 s 超时。仅验证脚本与服务，未评估正式策略通过率。
+- 默认规模运行 `uv run --extra viser python scripts/trustloco/train.py <新目录> --device cuda:0 --viz viser --iterations 2`。10×40，4096 环境，每轮 24 步，输出 `model_1.pt`，退出码 0。两轮分别 7.11 s、6.01 s，6 项和 7 项损失全部有限。见 `full.log` 和 `full/updates.jsonl`。服务启动前约 3 分钟，包括场景创建 13.29 s 和仿真启动 160.97 s。系统可用内存保护未触发。监护脚本的 RSS 汇总遗漏了实际训练进程，不能用于估算进程内存峰值。
+- 全图本地客户端取得 HTTP 200，确认监听 `127.0.0.1:8080`。首个含批量网格的 WebSocket 消息 522,460,884 字节，连续场景更新消息示例 3,555,720 字节，另有训练曲线。见 `full.probe`。客户端读取了 10 个消息包后断开，未持续观测到训练结束，也未测浏览器实际渲染帧率。
+- `collect.py` 复用无可视化短训练检查点，开启 Viser，沟壑等级 3，seed 202，8 个环境。8 回合后输出 `held/held-2-3.pt`，重读确认 100 张 55×85 深度图均有限，附 100 条采样索引。
+- 两仓在隔离副本运行变更检查和 `pre-commit run --all-files`。首次变更检查发现奖励文件导入顺序，调整后变更检查通过。rsl_rl 全仓通过。r3la 的 Ruff 检查、Ruff 格式化、YAML、文件结尾及拼写仍未通过。按行排序并消除格式化文件数差异后，与清理前全仓日志一致。无关文件的自动修改仅留在临时副本。
+
+## E28 · 2026-12-31 · 原生训练、检查点和视频
+
+使用 r3la 主目录、Isaac Lab `618b1d313`、本地 rsl_rl 6.1.0、RTX A5000、CUDA 0，OMP 和 MKL 各 2 线程。临时日志根目录为 `/tmp/trust-native-l46aeJx9`，各组输出位于 `nat/<组名>/`。命令见[运行指南](runbook.md)。以下五组统一使用 4 环境、1×4 地图、每轮 24 步和 0、2、3 的课程覆盖。未传 `--rl_library`，由任务自动选择 RSL-RL。
+
+| 组名 | 输入 | 更新轮次 | 检查结果 |
+|---|---|---|---|
+| base | Newton，seed 17，无可视化 | 0–3 | 26 项损失均有限，策略优化器步数 80，保存 model_3.pt |
+| resume | base 的 model_3.pt，seed 17，Viser | 4–5 | 13 项损失均有限，步数 120，保存 model_5.pt，completed=6 |
+| previous | 修订 13 的 headless/model_3.pt，seed 0，显式关闭优化器恢复 | 4–5 | 13 项损失均有限，策略优化器从头累计 40 步 |
+| video | MLP 融合，seed 5，原生 video，长度 12、间隔 100 | 0–1 | 13 项损失均有限。用 imageio-ffmpeg 解码 videos/train/clip_0000.mp4，1920×1080 共 12 帧，首尾不同 |
+| ov | OVPhysX，seed 3 | 0–1 | 13 项损失均有限，配置记录 OvPhysxManager |
+
+- 五组均读取原生清单、保存配置、检查点及逐轮记录。TensorBoard 各有 71 个标量标签，Trust/students 步号与 JSONL 一致。包含四类地形等级、退出计数、吞吐和 CUDA 峰值。环境与地形记录了选定的 seed。默认调度和 MLP 配置通过解析测试。旧检查点来自 `/tmp/trust-viz-p09yQEP9/headless/model_3.pt`。
+- 续训的回环地址返回 HTTP 200，本机客户端收到批量网格、连续位姿和曲线，服务退出后关闭。协议记录在 `resume.probe`。未测浏览器帧率。
+- 用 resume 的 TCF 检查点完成 8 个沟壑回合的 held 采集，重读 100 张 55×85 深度图，全部有限。用 video 的 MLP 检查点开启 Viser，逐级楼梯回放识别出 MLP 并记录超时，未验证通关能力。
+- 检查了本地算法对分布式与混合精度的显式拒绝。未启用多卡，也未向外部日志服务发送数据。
+
+## E29 · 2026-12-31 · 默认规模原生训练
+
+使用运行指南的 Viser 命令，仅将训练限制为 `--max_iterations 2`，指定独立临时实验目录与运行名。OMP 和 MKL 各 2 线程，未覆盖地形、环境数、种子、学习参数或调度。临时目录同 E28，见 `full.log`、`watch.log` 和 `nat/full/`。
+
+- 两份原生 YAML 与检查点确认 Newton MJWarp、10×40、seed 0、4096 环境、24 步、TCF、3000/5000/7000 调度及 11×55 窗口。Viser 在本机启动并正常关闭。仿真启动阶段 158.18 s，两轮迭代 6.27 s、6.30 s。按进程组每 0.5 s 采样的 RSS 合计峰值 14431.25 MiB，包含 uv 与 Python，共享页可能重复计数。
+- 退出码 0，JSONL 轮次 0 和 1 共 13 项损失有限。TensorBoard 读回 75 个标量标签。重读 `model_1.pt` 确认 iter=1、completed=2，遮挡分组长度 4096。只验证启动和更新，未跑完整 50000 轮。
+- `tests/test_registration.py` 和 `tests/trustloco` 共 26 项通过，包含配置解析、种子继承及错误计数拒绝。两仓变更检查通过，rsl_rl 全仓通过。隔离副本运行 `pre-commit run --all-files` 时 r3la 的 Ruff 检查、格式化、YAML、文件结尾和拼写仍失败，排除格式化文件总数并排序后与变更前记录一致，未改任务外文件。

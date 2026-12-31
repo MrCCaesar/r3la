@@ -1,10 +1,14 @@
 # TrustLoco 在 Isaac Lab 3.x 的复现方案
 
-2026-12-31 · 修订 5 · 单网格与 Newton MJWarp · [已确认范围](requirements.md) · [源码核对与检查记录](experiments.md) · [设计取舍](decisions.md)
+2026-12-31 · 修订 7 · Isaac Lab 原生训练 · [已确认范围](requirements.md) · [源码核对与检查记录](experiments.md) · [设计取舍](decisions.md)
 
 **Go2-W 从头训练，单帧 55 维，11 帧共 605 维，critic 825 维。** 在同一轮 PPO 中同时训练共享策略、教师编码器和学生分支。 采用 Isaac Lab 的 `ManagerBasedRLEnv`，环境只提供一组本体时序观测，训练器从中拆出当前帧和历史窗口。训练时用已知掩码教会策略如何处理缺失深度。部署前另用干净轨迹建立视觉记忆库，再用遮挡数据标定全局拒绝阈值。只完成 PPO 训练还不能验证抗视觉退化能力。
 
-配套文档位于同级工作树的 [rsl_rl 算法专项方案](../../../../rsl_rl/docs/issues/trustloco/technical-design.md)。跨仓链接以两个仓库同级检出为前提。工作树已实现修订 3，旧提交 `47e0dfc` 的短训练见 [E07](experiments.md)。修订 3 执行器和训练验证见 [E09–E10](experiments.md)，尚未完成论文规模的正式实验。
+配套文档位于同级工作树的 [rsl_rl 算法专项方案](../../../../rsl_rl/docs/issues/trustloco/technical-design.md)。跨仓链接以两个仓库同级检出为前提。工作树已实现修订 7，旧提交 `47e0dfc` 的短训练见 [E07](experiments.md)。修订 3 执行器和训练验证见 [E09–E10](experiments.md)，尚未完成论文规模的正式实验。
+
+**修订 7。** 从 `isaaclab train --task R3la-TrustLoco-Go2W` 直接进入本地 TrustLocoPPO。默认物理、网络和课程保持不变。功能对照见 §4，启动与续训命令见[运行指南](runbook.md)。
+
+**修订 6。** 将地形生成从 MDP 拆至任务级 `terrains/`。训练、采集和评估复用原生仿真启动器，可显式选择 Viser。默认无可视化，策略、观测、物理及地形几何不变。见 §2.2、§4 和[运行指南](runbook.md)。
 
 **修订 5。** 默认 Newton MJWarp，保留 OVPhysX。训练地图恢复横向通道，以 0.075 m 为目标表面步长，沿断点建立垂直面。保留显式 DelayedPD。算法接口不变。见 §2.2、§2.5–2.7、§4.1 及[实验记录](experiments.md)。
 
@@ -132,7 +136,11 @@ $$
 
 依据 [地形生成](https://github.com/ShengqianChen/TrustLoco/blob/4577e8b0b90489a41b6d6d53b88e67a1334ce349/legged_gym/utils/terrain.py#L472-L529)、[环境配置](https://github.com/ShengqianChen/TrustLoco/blob/4577e8b0b90489a41b6d6d53b88e67a1334ce349/legged_gym/envs/go2w/go2w_config.py#L250-L345) 及 [课程更新](https://github.com/ShengqianChen/TrustLoco/blob/4577e8b0b90489a41b6d6d53b88e67a1334ce349/legged_gym/envs/go2w/go2w.py#L1651-L1703)。训练地图为 10 行 × 40 列，单块 18×4 m，边界 5 m，障碍定位间距 0.05 m，高程量化 0.005 m。初始等级 0–5，难度 $d=i/9$。沿用本仓纵向轮廓和航点顺序，恢复官方横向几何。随机纵向间距及采样序列与官方版本仍有差异。
 
-[地图生成器](../../../src/r3la/tasks/trustloco/mdp/terrain.py) 先构造二维标称高程，沿 x 和 y 的所有断点切分。各段按长度除以 0.075 m 取整且至少一格。由 0.075 m 粗噪声经 5 cm 参考场插值至实际顶点，幅值从 0.02–0.06 m 抽取，外缘顶点归零。相同位置和高程共用角点，不同高程用同一噪声并以垂直面相连。每块仅生成表层与有高差的立面，平面边框补齐外围。全图一次导入，碰撞与相机使用相同的顶点和面。扫描表通过从上方射线采样构建，保留三邻点取低规则。边缘标记取无噪声的双向断点两侧，避免把粗糙起伏当作障碍。
+[地图配置](../../../src/r3la/tasks/trustloco/terrains/terrain_generator_cfg.py) 使用 `TerrainGeneratorCfg.sub_terrains`。四个[子地形配置](../../../src/r3la/tasks/trustloco/terrains/mesh_terrains_cfg.py) 继承 `SubTerrainBaseCfg`，通过 `function` 延迟解析[生成函数](../../../src/r3la/tasks/trustloco/terrains/mesh_terrains.py)。每个函数返回单块网格列表和局部原点。块内航点、横向偏移和边缘掩码随网格传递。修改障碍尺寸时只需定位对应子配置，整图尺寸、分辨率、粗糙度和回放模式由地图配置统一下发。
+
+[地图生成器](../../../src/r3la/tasks/trustloco/terrains/terrain_generator.py) 保留行优先的随机流、固定十列循环和 0–3 类型编号。四列短训练每类一列，单列采集和回放由 `only_kind` 指定。生成器将局部原点与航点平移到世界坐标，按顶点偏移拼接面索引，最终只向 [ParkourImporter](../../../src/r3la/tasks/trustloco/terrains/terrain_importer.py) 提交一个网格。原生随机课程分配会改变障碍与航点的对应顺序，因此继续由任务生成器编排课程。
+
+四类函数分别构造二维标称高程，[公共几何函数](../../../src/r3la/tasks/trustloco/terrains/mesh_utils.py) 沿 x 和 y 的所有断点切分。各段按长度除以 0.075 m 取整且至少一格。由 0.075 m 粗噪声经 5 cm 参考场插值至实际顶点，幅值从 0.02–0.06 m 抽取，外缘顶点归零。相同位置和高程共用角点，不同高程用同一噪声并以垂直面相连。每块仅生成表层与有高差的立面，平面边框补齐外围。全图一次导入，碰撞与相机使用相同的顶点和面。扫描表通过从上方射线采样构建，保留三邻点取低规则。边缘标记取无噪声的双向断点两侧，避免把粗糙起伏当作障碍。
 
 训练高台半宽 0.7–0.9 m。窄桥半宽 0.5–0.7 m，侧坑与横沟使用同一沟底。楼梯半宽 1.1–1.4 m，各梯段横移 ±0.10 m 以内，航点取同一偏移，中间平台居中。宽度和偏移按 5 cm 格取整。渐进评测保留十个障碍与居中航点，不引入横向随机转向。
 
@@ -155,7 +163,7 @@ $$
 
 | 职责 | 归属与接口 | 时序和约束 |
 |---|---|---|
-| `kind`、航点表、边缘和高度查询 | `terrain.py` 的 ParkourImporter 提供按当前行列查询的函数。目标向量由 Course 根据当前航点索引计算 | 地形升级后按新行列读取。观测与奖励直接读场景，不缓存旧地形编号 |
+| `kind`、航点表、边缘和高度查询 | `terrains/terrain_importer.py` 的 ParkourImporter 提供按当前行列查询的函数。目标向量由 Course 根据当前航点索引计算 | 地形升级后按新行列读取。观测与奖励直接读场景，不缓存旧地形编号 |
 | `requested/speed/flat_yaw/error`、方向、重采样、边界回转和平台限速 | `commands.py` 保留平地和航点两种指令逻辑，输出 `[error, speed]` | 保留 2 s、6 s、每 5 步更新误差和评测固定速度。奖励用实时航向误差，策略用采样保持值 |
 | `goal/hits`、到点、过线 | Course 保留航点索引及累计命中，提供本步推进方法。由 `terminations.py` 的成功项在物理后调用，返回本步是否完成 | 按 `common_step_counter` 缓存本步结果，重复读取不重复加 hits。最后一点、普通点和渐进过线分别处理。重置行清空旧结果，不重新推进全批 |
 | 失败、成功截断、超时 | `terminations.py` 组合基座接触、倾斜、高度、越界和赛道完成，复用 `mdp.root_height_below_minimum` 判断高度 | 失败优先。成功和超时屏蔽失败行，最终状态从 TerminationManager 读，移除重复的 `end_success` |
@@ -233,7 +241,7 @@ $$
 
 ### 2.7 默认地图内存与碰撞几何
 
-**修订 3 的稠密网格基线。** [ParkourMap 与导入器](../../../src/r3la/tasks/trustloco/mdp/terrain.py#L73) 原先生成 3800×3400 的 int16 高度场，约 24.6 MiB。加上陡坡顶点校正后，完整网格含 1292 万个顶点与 25825602 个三角形。按本机 Trimesh 顶点与索引各 64 位估算，仅两组数组约 887 MiB。场景导入还会产生 USD 碰撞数据、分块临时数组、全图 Warp 射线网格和特权数据。最后 Newton 构建形状与加速结构，MJWarp 初始化还会在主机端向 MuJoCo 注册顶点和面、编译模型、复制 BVH 并创建仿真数据。选择 Newton 碰撞管线仍会经过这些步骤。分成 10 块能绕开 OVPhysX 单网格构建限制，所有块仍同时驻留。
+**修订 3 的稠密网格基线。** [ParkourMap 与导入器](../../../src/r3la/tasks/trustloco/terrains/terrain_generator.py) 原先生成 3800×3400 的 int16 高度场，约 24.6 MiB。加上陡坡顶点校正后，完整网格含 1292 万个顶点与 25825602 个三角形。按本机 Trimesh 顶点与索引各 64 位估算，仅两组数组约 887 MiB。场景导入还会产生 USD 碰撞数据、分块临时数组、全图 Warp 射线网格和特权数据。最后 Newton 构建形状与加速结构，MJWarp 初始化还会在主机端向 MuJoCo 注册顶点和面、编译模型、复制 BVH 并创建仿真数据。选择 Newton 碰撞管线仍会经过这些步骤。分成 10 块能绕开 OVPhysX 单网格构建限制，所有块仍同时驻留。
 
 [E11–E13](experiments.md#e13--2026-12-31--按阶段隔离主机内存) 区分了两种影响。相同 2×4 地图从 4 增至 4096 环境，进程峰值从 2877 增至 4270 MiB。同为 4 环境，地图从 2×4 增至 5×10，峰值升至 6499 MiB，其中 5×10 的 MuJoCo 编译前后 RSS 增加 3169 MiB。相同 5×10 换成 Heightfield 后该阶段增量约 1.6 MiB。证据指向大型碰撞网格编译，不能确定 E11 触发全局 OOM 的具体分配点。减少并行数、调低 PPO 批量或调整 GPU 接触容量都不直接消除全图编译成本。
 
@@ -293,6 +301,7 @@ $$
 src/r3la/tasks/trustloco/
 ├── __init__.py
 ├── trustloco_env_cfg.py
+├── runner.py
 ├── mdp/
 │   ├── __init__.py
 │   ├── __init__.pyi
@@ -303,8 +312,16 @@ src/r3la/tasks/trustloco/
 │   ├── terminations.py
 │   ├── events.py
 │   ├── curriculum.py
-│   ├── terrain.py
 │   └── depth.py
+├── terrains/
+│   ├── __init__.py
+│   ├── __init__.pyi
+│   ├── terrain_generator_cfg.py
+│   ├── terrain_generator.py
+│   ├── mesh_terrains_cfg.py
+│   ├── mesh_terrains.py
+│   ├── mesh_utils.py
+│   └── terrain_importer.py
 └── config/
     └── Unitree/
         └── Go2W/
@@ -317,7 +334,8 @@ src/r3la/tasks/trustloco/
 
 | 层级 | 拟变更文件与职责 |
 |---|---|
-| 任务通用 | `trustloco_env_cfg.py` 定义 ManagerBasedRLEnvCfg、场景、管理器组、课程及回放默认值，机器人和关节选择由子类提供。`mdp/` 实现可复用的控制、航点、地形、深度和奖励项。通用层不硬编码 Go2-W 的关节名、动作数或单帧宽度 |
+| 任务通用 | `trustloco_env_cfg.py` 定义 ManagerBasedRLEnvCfg、场景、管理器组、课程及回放默认值，机器人和关节选择由子类提供。`mdp/` 实现可复用的控制、航点、深度和奖励项。通用层不硬编码 Go2-W 的关节名、动作数或单帧宽度 |
+| 地形 | `terrains/` 定义四类障碍、整图拼接和导入查询。指令、课程、奖励从此处读取稳定编号，深度与扫描共用碰撞表面 |
 | Go2-W 特定 | `config/Unitree/Go2W/parkour_env_cfg.py` 绑定机器人、初始姿态、关节顺序、轮映射、接触名称、控制增益、相机外参、传感器和奖励覆盖。`__init__.py` 注册 `isaaclab.envs:ManagerBasedRLEnv`，指定环境与 agent 入口及 default_agent。父包按现有任务发现机制保留初始化文件 |
 | Go2-W 训练 | `config/Unitree/Go2W/agents/rsl_rl_ppo_cfg.py` 指定 `frame_width=55`、obs_groups、历史切片约定、网络尺寸、PPO 与课程参数。启动时断言环境形状和算法配置一致 |
 | 资产与依赖 | `src/r3la/assets/assets/robots/go2w.py` 定义可独立复用的模型资产及转换参数，生成文件留本地缓存。`pyproject.toml` 和 `uv.lock` 隔离训练依赖 |
@@ -326,7 +344,7 @@ src/r3la/tasks/trustloco/
 
 **修订 3 的实施基线**
 
-1. 先移出 Course 的相机、地形查询、接触与记录职责。在 `TrustLocoEnvCfg` 统一装配记录项，`train.py` 与 `evaluate.py` 改读 RecorderManager 和场景。固定轨迹检查末点同帧、失败优先、前进后退峰值、禁用课程、局部重置、新帧边界和反复读取。分别注入只在历史索引 0、1、4 出现的接触，只有 0 和 4 触发滤波。
+1. 先移出 Course 的相机、地形查询、接触与记录职责。在 `TrustLocoEnvCfg` 统一装配记录项，`runner.py` 与 `evaluate.py` 改读 RecorderManager 和场景。固定轨迹检查末点同帧、失败优先、前进后退峰值、禁用课程、局部重置、新帧边界和反复读取。分别注入只在历史索引 0、1、4 出现的接触，只有 0 和 4 触发滤波。
 2. 将域参数和控制步差分移到事件与奖励项，再替换 `actions.drive`，移除无调用的 `mdp/actions.py`。验证 16 轴单轴脉冲、默认姿态、超限目标、增益标签、限幅力矩及首步。分别固定延迟 0…4，在历史充分后施加阶跃，确认每控制步实际更新四次、腿轮同延迟、重置只影响指定行。不能沿用逐控制步随机化的旧断言。
 3. 同步切换策略列顺序、原生观测项与两仓宽度。用带编号的字段验证误差和速度未互换、轮角屏蔽、上一动作、超界裁剪及 11 帧顺序。对照算法方案 §7，重跑独立学生、短调度、同规格续训、采集与评测。旧检查点不迁移，新模型重新采集与标定。
 
@@ -341,6 +359,23 @@ src/r3la/tasks/trustloco/
 **如何判定复现结果。** 建议把机制正确、协议覆盖、定量结果分开验收。机制按上述不变量逐项判定。协议缺格和未取得的实机标定明确列为未完成。定量复现先报告每个方法相对论文的百分点偏差和区间，预先约定可接受偏差、种子数量和近似协议后再判达标。不得把作者的成功率或本稿建议直接设成用户批准的阈值。
 
 **资源和风险。** 4096×24 个样本的 825 维 FP32 价值输入约 309.4 MiB，仅计组成该输入的字段。若为每个控制步另存完整深度，单独增加约 1.71 GiB。8 帧视觉窗口的原图约 584.4 MiB，尚不含 CNN 激活、仿真及优化器。以视觉时刻为单位组织有序样本，先用小批验证可行性。物理差异优先排查接触、轮子方向和子步时延，视觉差异先核对光轴和历史边界。此处为容量估算，未开展优化。若后续进入优化，须先明确主指标和阈值，同机同配置、输入、精度、预热和测量窗口比较耗时、峰值显存和梯度正确性。
+
+### 原生训练入口与功能对照
+
+训练直接使用 [Isaac Lab 的 RSL-RL 后端](/home/sevnce-mr/IsaacLab/source/isaaclab_rl/isaaclab_rl/entrypoints/backends/train_rsl_rl.py)。[注册项](../../../src/r3la/tasks/trustloco/config/Unitree/Go2W/__init__.py) 指定默认库 `rsl_rl`，[agent 配置](../../../src/r3la/tasks/trustloco/config/Unitree/Go2W/agents/rsl_rl_ppo_cfg.py) 选择任务 Runner、TrustLocoPPO 和 TrustLocoActor。原生 [Runner 工厂](/home/sevnce-mr/IsaacLab/source/isaaclab_rl/isaaclab_rl/entrypoints/backends/runner_rsl_rl.py) 可直接解析类路径，因此删除了独立训练脚本。
+
+| 能力 | 入口及行为 |
+|---|---|
+| 参数与配置 | 由 `isaaclab train` 解析 `--task`、`--device`、`--num_envs`、`--max_iterations` 和 `--seed`。地图与课程以 `env.*` 和 `agent.*` 覆盖。MLP 消融使用 `agent.algorithm.mlp_fusion=true` |
+| 时钟和课程 | 关闭 Runner 默认的随机初始回合长度，保留完整首回合。默认 24 步，教师到学生的调度边界为 3000 和 5000，掩码从 7000 开始。短训练使用 1×4 地图及 0、2、3 三个边界 |
+| 地形与物理 | 默认 Newton MJWarp，`--physics ovphysx` 切换对照。显式地图种子优先，否则沿用 Isaac Lab TerrainGenerator 的 NumPy 全局状态取种方式，记录实际种子 |
+| 可视化与视频 | `MultiBackendVisualizerCfg` 默认无后端，`--viz viser` 选本机回环地址。原生 `--video` 支持录制长度、间隔和来源，未指定可捕获的可视化后端时默认使用无窗口 Newton。策略深度仍来自网格射线 |
+| 日志 | 原生清单、环境和算法 YAML 替代旧配置 JSON。默认 TensorBoard，其他日志后端沿用原生依赖与鉴权。本地 Git 快照覆盖 r3la、rsl_rl 和 Isaac Lab。保留逐轮 `updates.jsonl` |
+| 检查点 | 继承 OnPolicyRunner 的训练和保存逻辑。使用 `--checkpoint` 选择文件、目录或最近匹配运行。默认恢复优化器，可用 `--no-resume_optimizer_state` 只重置优化器。续训从保存轮次加一开始，检查 `iter + 1 == trustloco.completed` |
+| 多 GPU | 原生入口能解析 `--distributed`，现有 TrustLocoPPO 明确拒绝分布式和混合精度。独立辅助网络与优化器尚未实现多卡同步，当前只支持单设备 FP32 |
+| 采集和评估 | [公共回放代码](../../../scripts/trustloco/common.py) 只创建单列场景并加载 actor 与辅助网络。由检查点识别 TCF 或 MLP，继续使用独立的采集、标定和逐级评估协议 |
+
+[TrustLocoRunner](../../../src/r3la/tasks/trustloco/runner.py) 通过 `iteration_callbacks` 在原生日志写入前补充课程等级、退出计数、控制吞吐和 CUDA 峰值，同时将损失和统计写入 JSONL。它还校验本地包提供者及续训计数。原生 `--external_callback` 用于入口注册阶段，无法接收逐轮损失。该适配不接管采样、更新、保存或仿真生命周期。原生训练设置 Torch 后端标志，重跑时不保证与旧脚本逐位相同。
 
 ### 4.1 迁移实现与验证
 

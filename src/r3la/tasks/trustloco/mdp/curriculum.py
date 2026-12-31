@@ -1,6 +1,6 @@
 import torch
 
-from .terrain import FLAT
+from ..terrains import FLAT
 
 
 def levels(env, env_ids):

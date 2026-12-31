@@ -80,35 +80,34 @@ def evaluate(args):
             raise ValueError("Test and calibration seeds overlap")
         gate = VisualTrust(bundle, checksum, args.filtered).to(args.device)
     args.output.mkdir(parents=True, exist_ok=False)
-    runner = make_runner(args, progressive=True)
-    policy = runner.get_inference_policy()
-    env = runner.env
-    manager = env.unwrapped.termination_manager
-    stats = env.unwrapped.recorder_manager.get_term("course")
-    terrain = env.unwrapped.scene.terrain
-    obs = env.get_observations()
-    state = policy.initial_state(obs["policy"])
-    teacher = torch.zeros_like(state[1])
-    starts = terrain.env_origins.cpu().tolist()
-    visible = torch.ones(args.num_envs, 25, device=args.device, dtype=torch.bool)
-    blocked = ~visible.any(1)
-    summary = []
-    paths = [[] for _ in starts]
-    traces = [[] for _ in starts]
-    frame = 0
-    metadata = dict(
-        args=vars(args),
-        checkpoint=checksum,
-        fusion="mlp" if policy.fusion.mixer is not None else "tcf",
-        source=bundle["source"] if gate else None,
-        goals=terrain.goals[0, 0].tolist(),
-        finish_distance=31.0,
-        difficulty=[i / 9 for i in range(10)],
-        time_limit=env.unwrapped.cfg.episode_length_s,
-        dt=env.unwrapped.step_dt,
-    )
-    (args.output / "protocol.json").write_text(json.dumps(metadata, default=str, indent=2))
-    try:
+    with make_runner(args, progressive=True) as runner:
+        policy = runner.get_inference_policy()
+        env = runner.env
+        manager = env.unwrapped.termination_manager
+        stats = env.unwrapped.recorder_manager.get_term("course")
+        terrain = env.unwrapped.scene.terrain
+        obs = env.get_observations()
+        state = policy.initial_state(obs["policy"])
+        teacher = torch.zeros_like(state[1])
+        starts = terrain.env_origins.cpu().tolist()
+        visible = torch.ones(args.num_envs, 25, device=args.device, dtype=torch.bool)
+        blocked = ~visible.any(1)
+        summary = []
+        paths = [[] for _ in starts]
+        traces = [[] for _ in starts]
+        frame = 0
+        metadata = dict(
+            args=vars(args),
+            checkpoint=checksum,
+            fusion="mlp" if policy.fusion.mixer is not None else "tcf",
+            source=bundle["source"] if gate else None,
+            goals=terrain.goals[0, 0].tolist(),
+            finish_distance=31.0,
+            difficulty=[i / 9 for i in range(10)],
+            time_limit=env.unwrapped.cfg.episode_length_s,
+            dt=env.unwrapped.step_dt,
+        )
+        (args.output / "protocol.json").write_text(json.dumps(metadata, default=str, indent=2))
         with (args.output / "episodes.jsonl").open("w") as stream:
             while len(summary) < args.episodes:
                 fresh = bool(obs["frame_new"][0])
@@ -175,8 +174,6 @@ def evaluate(args):
                     if len(summary) == args.episodes:
                         break
         (args.output / "summary.json").write_text(json.dumps(summarize(summary), indent=2))
-    finally:
-        env.close()
 
 
 if __name__ == "__main__":
