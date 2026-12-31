@@ -285,3 +285,17 @@ A5000、seed 0、4096 环境、恢复默认粗糙度与域随机化、显式 Del
 - [Newton 短调度](/tmp/trust-impl-sZKzzn/smoke/updates.jsonl) 运行 0–3 轮，加载 model_3.pt [续训](/tmp/trust-impl-sZKzzn/resume/updates.jsonl) 得到 4–7 轮，损失均有限。单层 [held 采集](/tmp/trust-impl-sZKzzn/samples/held-2-5.pt) 为沟壑 5 级、seed 123，累计 16 个回合，100×55×85 深度均有限，physics 字段为 newton_mjwarp。短调度模型在 [GD 楼梯评估](/tmp/trust-impl-sZKzzn/eval/summary.json) 的两条轨迹均于 62.02 s 超时，只确认回放、轨迹和结算路径。
 - [r3la 测试](/tmp/trust-impl-sZKzzn/all.log) 23 项通过。[rsl_rl 测试](/tmp/trust-impl-sZKzzn/rltest.log) 312 项通过、1 项跳过。后者原 shell 在 pytest 输出完成后向只读的 status 变量赋值失败，测试数量取自 pytest 结尾。未修改 rsl_rl 算法。
 - 在两仓工作树的独立副本执行 pre-commit，避免自动修复改写其他工作。[r3la 专检](/tmp/trust-impl-sZKzzn/r3la-doc.log)、[rsl_rl 专检](/tmp/trust-impl-sZKzzn/rsl_rl-doc.log)、[rsl_rl 全仓](/tmp/trust-impl-sZKzzn/rsl_rl-all.log) 通过。[r3la 全仓](/tmp/trust-impl-sZKzzn/r3la-all.log) 的 ruff check、ruff format、check yaml、end-of-file-fixer、codespell 仍失败。涉及 velocity、历史资料、配置等。与修订 3 基线对比只有 Ruff 未改动文件数变化，未自动改写任务外文件。议题保持开放。
+
+## E25 · 2026-12-31 · 主目录切换与短训练
+
+在 `/home/sevnce-mr/r3la` 执行以下命令。日志中的模块路径均来自两个主目录，提交分别为 r3la `5bac584` 和 rsl_rl `7aad4cc`，唯一 rsl_rl 提供包为 `rsl-rl-lib` 6.1.0。
+
+```sh
+OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 .venv/bin/python -u scripts/trustloco/train.py /tmp/trust-handoff-AOQc3u/smoke --device cuda:0 --smoke
+```
+
+Newton MJWarp 在 RTX A5000 上完成 4 环境 × 24 步 × 4 轮，退出码 0。逐行读取 `updates.jsonl`，第 0 至 3 轮的全部 26 个损失值均有限，生成 `model_3.pt`。该测试只验证短调度和本地导入。重跑时需更换输出目录。临时日志在 `/tmp/trust-handoff-AOQc3u/smoke.log`，不随仓库分发。
+
+切换后，原先未跟踪的三个议题目录中文件的 SHA-256 均一致，本地远程跟踪引用未变。rsl_rl 的 dev 分支忽略 `graphify-out/`，切换后两处已有输出目录显示为未跟踪，均保留在原处。
+
+在临时副本复核本次改动，两仓专项检查和 rsl_rl 的 `pre-commit run --all-files` 通过。r3la 全仓的 Ruff 检查、Ruff 格式化、YAML、文件结尾及拼写仍失败，与上次全仓检查日志按行排序后比较一致。检查工具的自动修改仅留在临时副本。日志位于 `/tmp/trust-handoff-AOQc3u/{r3la,rsl_rl}-all.log`。
