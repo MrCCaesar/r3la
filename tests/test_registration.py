@@ -18,7 +18,8 @@ def test_task_registrations():
     specs = [
         spec for spec in gym.registry.values() if str(spec.kwargs.get("env_cfg_entry_point")).startswith("r3la.tasks.")
     ]
-    assert len(specs) >= 6
+    assert any(spec.id == "R3la-TrustLoco-Go2W" for spec in specs)
+    assert len(specs) >= 7
     for spec in specs:
         assert "rsl_rl_cfg_entry_point" in spec.kwargs
         for key, entry in spec.kwargs.items():
@@ -49,5 +50,5 @@ def test_m20_symmetry(critic_width):
         block = slice(index * 2, index * 2 + 2)
         restored, restored_actions = compute_symmetric_states(env, aug[block], act[block])
         torch.testing.assert_close(restored_actions[block], actions)
-        for key in obs.keys():
+        for key in obs.keys(include_nested=False):
             torch.testing.assert_close(restored[key][block], obs[key])
