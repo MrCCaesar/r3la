@@ -10,13 +10,14 @@ from pathlib import Path
 
 import rsl_rl
 import torch
-from common import make_runner
+from common import make_runner, physics_arg
 
 import r3la
 
 
 def main():
     parser = argparse.ArgumentParser()
+    physics_arg(parser)
     parser.add_argument("output", type=Path)
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--seed", type=int, default=0)
@@ -54,7 +55,7 @@ def main():
             env = runner.env.unwrapped
             stats["Training/control_steps_per_s"] = env.num_envs * runner.cfg["num_steps_per_env"] / (now - previous)
             previous = now
-            counts = env.command_manager.get_term("course").exit_counts
+            counts = env.recorder_manager.get_term("course").exit_counts
             for name, count in zip(env.termination_manager.active_terms, counts.tolist(), strict=True):
                 stats[f"Exit/{name}"] = count
             counts.zero_()

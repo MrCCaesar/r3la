@@ -5,6 +5,7 @@ import math
 import torch
 import torch.nn.functional as F
 
+from isaaclab.managers import ManagerTermBase
 from isaaclab.utils.math import matrix_from_quat
 from isaaclab.utils.warp.ops import raycast_mesh
 
@@ -20,25 +21,30 @@ def axial_depth(distance, cosine):
     return F.interpolate(axial, (55, 85), mode="bicubic", align_corners=False).squeeze(1) * 0.5 - 0.5
 
 
-class DepthCamera:
-    def __init__(self, env, offset):
-        self.offset = torch.tensor(offset, device=env.device)
+class DepthCamera(ManagerTermBase):
+    def __init__(self, cfg, env):
+        super().__init__(cfg, env)
+        self.offset = torch.tensor(cfg.params["offset"], device=env.device)
         self.rays = pinhole(env.device)
         self.position = torch.empty(env.num_envs, 3, device=env.device)
         self.pitch = torch.empty(env.num_envs, device=env.device)
         self.image = torch.zeros(env.num_envs, 55, 85, device=env.device)
-        self.last = -1
-        self.reset(torch.arange(env.num_envs, device=env.device))
+        self.last = None
 
-    def reset(self, ids):
+    def reset(self, env_ids=None):
+        ids = slice(None) if env_ids is None else env_ids
+        if isinstance(ids, slice):
+            ids = torch.arange(self.num_envs, device=self.device)[ids]
+        if len(ids) == self.num_envs:
+            self.last = -1
         jitter = F.normalize(torch.randn(len(ids), 3, device=self.position.device), dim=-1)
         self.position[ids] = self.offset + 0.002 * jitter * torch.rand_like(jitter[:, :1]).pow(1 / 3)
         self.pitch[ids] = torch.empty_like(jitter[:, 0]).uniform_(math.radians(8), math.radians(12))
         self.image[ids] = 0
 
-    def read(self, env):
+    def __call__(self, env, offset):
         step = env.common_step_counter
-        if step % 5 == 0 and step != self.last:
+        if self.last is not None and step % 5 == 0 and step != self.last:
             data = env.scene["robot"].data
             rotation = matrix_from_quat(data.root_quat_w.torch)
             origin = data.root_pos_w.torch + torch.bmm(rotation, self.position.unsqueeze(2)).squeeze(2)

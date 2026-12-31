@@ -84,11 +84,12 @@ def evaluate(args):
     policy = runner.get_inference_policy()
     env = runner.env
     manager = env.unwrapped.termination_manager
-    course = env.unwrapped.command_manager.get_term("course")
+    stats = env.unwrapped.recorder_manager.get_term("course")
+    terrain = env.unwrapped.scene.terrain
     obs = env.get_observations()
     state = policy.initial_state(obs["policy"])
     teacher = torch.zeros_like(state[1])
-    starts = course.terrain.env_origins.cpu().tolist()
+    starts = terrain.env_origins.cpu().tolist()
     visible = torch.ones(args.num_envs, 25, device=args.device, dtype=torch.bool)
     blocked = ~visible.any(1)
     summary = []
@@ -100,7 +101,7 @@ def evaluate(args):
         checkpoint=checksum,
         fusion="mlp" if policy.fusion.mixer is not None else "tcf",
         source=bundle["source"] if gate else None,
-        goals=course.terrain.goals[0, 0].tolist(),
+        goals=terrain.goals[0, 0].tolist(),
         finish_distance=31.0,
         difficulty=[i / 9 for i in range(10)],
         time_limit=env.unwrapped.cfg.episode_length_s,
@@ -148,7 +149,7 @@ def evaluate(args):
                 teacher[dones.bool()] = 0
                 if gate:
                     gate.reset(dones)
-                for i, point in enumerate(course.end_pos.tolist()):
+                for i, point in enumerate(stats.end_pos.tolist()):
                     paths[i].append(point)
                 for i in dones.nonzero().flatten().tolist():
                     reason = next(name for name in manager.active_terms if manager.get_term(name)[i])

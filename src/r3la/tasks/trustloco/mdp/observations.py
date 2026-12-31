@@ -5,52 +5,34 @@ import torch
 from isaaclab.utils.math import euler_xyz_from_quat
 
 
-def course(env):
-    return env.command_manager.get_term("course")
+def roll_pitch(env):
+    roll, pitch, _ = euler_xyz_from_quat(env.scene["robot"].data.root_quat_w.torch)
+    return torch.stack((roll, pitch), dim=1)
 
 
-def drive(env):
-    return env.action_manager.get_term("drive")
+def filtered_contact(env, sensor_cfg):
+    history = env.scene[sensor_cfg.name].data.net_forces_w_history.torch
+    ids = sensor_cfg.body_ids
+    now = history[:, 0, ids].norm(dim=-1) > 2
+    previous = history[:, env.cfg.decimation, ids].norm(dim=-1) > 2
+    return now | previous
 
 
-def base(env):
-    c = course(env)
-    roll, pitch, _ = euler_xyz_from_quat(c.data.root_quat_w.torch)
-    flags = torch.zeros_like(c.command)
-    return torch.cat((0.25 * c.data.root_ang_vel_b.torch, torch.stack((roll, pitch, c.error, c.speed), 1), flags), 1)
-
-
-def joints(env):
-    a = drive(env)
-    return torch.cat(((a.position - a.q0).masked_fill(a.wheels, 0.0), 0.05 * a.velocity), 1)
-
-
-def action(env):
-    return drive(env).raw
-
-
-def velocity(env):
-    return 2 * course(env).data.root_lin_vel_b.torch
-
-
-def priv(env):
-    a, c = drive(env), course(env)
-    return torch.cat((a.domain, a.kp - 1, a.kd - 1, c.contact[:, list(c.cfg.contact_order)].float() - 0.5), 1)
+def priv(env, asset_cfg, sensor_cfg):
+    domain = env.event_manager.get_term_cfg("domain").func
+    gains = domain.gains[:, :, asset_cfg.joint_ids].flatten(1)
+    return torch.cat((domain.body, gains, filtered_contact(env, sensor_cfg).float() - 0.5), 1)
 
 
 def scan(env):
-    c = course(env)
-    pos = c.data.root_pos_w.torch
-    yaw = euler_xyz_from_quat(c.data.root_quat_w.torch)[2][:, None]
+    data = env.scene["robot"].data
+    pos = data.root_pos_w.torch
+    yaw = euler_xyz_from_quat(data.root_quat_w.torch)[2][:, None]
     x, y = (
         torch.cartesian_prod(torch.arange(-3, 13, device=env.device), torch.arange(-5, 6, device=env.device)).T * 0.15
     )
     xy = torch.stack((x * yaw.cos() - y * yaw.sin(), x * yaw.sin() + y * yaw.cos()), -1) + pos[:, None, :2]
-    return (pos[:, 2:3] - 0.3 - c.terrain.scan(xy)).clamp(-1, 1)
-
-
-def depth(env):
-    return course(env).camera.read(env)
+    return (pos[:, 2:3] - 0.3 - env.scene.terrain.scan(xy)).clamp(-1, 1)
 
 
 def frame_new(env):
@@ -58,4 +40,4 @@ def frame_new(env):
 
 
 def terrain_id(env):
-    return course(env).kind[:, None]
+    return env.scene.terrain.kind[:, None]

@@ -4,35 +4,35 @@ from dataclasses import MISSING
 
 import isaaclab.sim as sim_utils
 from isaaclab.assets import ArticulationCfg
-from isaaclab.envs import ManagerBasedRLEnvCfg, mdp
+from isaaclab.envs import ManagerBasedRLEnvCfg
 from isaaclab.managers import (
     CurriculumTermCfg,
     EventTermCfg,
     ObservationGroupCfg,
     ObservationTermCfg,
+    RecorderManagerBaseCfg,
+    RecorderTermCfg,
     RewardTermCfg,
     TerminationTermCfg,
 )
+from isaaclab.managers.recorder_manager import DatasetExportMode
 from isaaclab.scene import InteractiveSceneCfg
 from isaaclab.sensors import ContactSensorCfg
 from isaaclab.terrains import TerrainImporterCfg
 from isaaclab.utils import configclass
 from isaaclab_ov.physics import OvPhysxCfg
 
+from isaaclab_tasks.core.velocity.velocity_env_cfg import RoughPhysicsCfg
 from isaaclab_tasks.utils import PresetCfg
 
-from .mdp import curriculum, events, rewards
-from .mdp import observations as obs
-from .mdp import terminations as done
-from .mdp.actions import HybridDriveCfg
-from .mdp.commands import CourseCfg
-from .mdp.terrain import ParkourImporter, ParkourMapCfg
+from . import mdp
 
 
 @configclass
 class PhysicsCfg(PresetCfg):
-    ovphysx = OvPhysxCfg(gpu_max_rigid_patch_count=10 * 2**15)
-    default = ovphysx
+    ovphysx = OvPhysxCfg(gpu_max_rigid_patch_count=2**19)
+    newton_mjwarp = RoughPhysicsCfg().newton_mjwarp
+    default = newton_mjwarp
 
 
 @configclass
@@ -40,10 +40,10 @@ class SceneCfg(InteractiveSceneCfg):
     robot: ArticulationCfg = MISSING
     contact_forces: ContactSensorCfg = MISSING
     terrain = TerrainImporterCfg(
-        class_type=ParkourImporter,
+        class_type=mdp.ParkourImporter,
         prim_path="/World/ground",
         terrain_type="generator",
-        terrain_generator=ParkourMapCfg(),
+        terrain_generator=mdp.ParkourMapCfg(),
         collision_group=-1,
         max_init_terrain_level=5,
         visual_material=None,
@@ -54,96 +54,99 @@ class SceneCfg(InteractiveSceneCfg):
 
 
 @configclass
-class PolicyCfg(ObservationGroupCfg):
-    base = ObservationTermCfg(func=obs.base, clip=(-100.0, 100.0))
-    joints = ObservationTermCfg(func=obs.joints, clip=(-100.0, 100.0))
-    action = ObservationTermCfg(func=obs.action, clip=(-100.0, 100.0))
-    history_length: int = 11
-    history_order: str = "time"
-    history_newest_first: bool = False
-    flatten_history_dim: bool = True
-    concatenate_terms: bool = True
-    concatenate_dim: int = -1
-
-
-@configclass
-class ScanCfg(ObservationGroupCfg):
-    value = ObservationTermCfg(func=obs.scan)
-
-
-@configclass
-class PrivCfg(ObservationGroupCfg):
-    value = ObservationTermCfg(func=obs.priv)
-
-
-@configclass
-class VelocityCfg(ObservationGroupCfg):
-    value = ObservationTermCfg(func=obs.velocity, clip=(-100.0, 100.0))
-
-
-@configclass
-class DepthCfg(ObservationGroupCfg):
-    value = ObservationTermCfg(func=obs.depth)
-
-
-@configclass
-class FrameNewCfg(ObservationGroupCfg):
-    value = ObservationTermCfg(func=obs.frame_new)
-
-
-@configclass
-class TerrainIdCfg(ObservationGroupCfg):
-    value = ObservationTermCfg(func=obs.terrain_id)
-
-
-@configclass
 class ObservationsCfg:
-    policy = PolicyCfg()
-    scan = ScanCfg()
-    velocity = VelocityCfg()
-    priv = PrivCfg()
-    depth = DepthCfg()
-    frame_new = FrameNewCfg()
-    terrain_id = TerrainIdCfg()
+    @configclass
+    class PolicyCfg(ObservationGroupCfg):
+        angular_velocity = ObservationTermCfg(func=mdp.base_ang_vel, clip=(-100.0, 100.0), scale=0.25)
+        attitude = ObservationTermCfg(func=mdp.roll_pitch, clip=(-100.0, 100.0))
+        command = ObservationTermCfg(
+            func=mdp.generated_commands, params={"command_name": "course"}, clip=(-100.0, 100.0)
+        )
+        joint_position = ObservationTermCfg(func=mdp.joint_pos_rel, params={"asset_cfg": MISSING}, clip=(-100.0, 100.0))
+        joint_velocity = ObservationTermCfg(
+            func=mdp.joint_vel, params={"asset_cfg": MISSING}, clip=(-100.0, 100.0), scale=0.05
+        )
+        action = ObservationTermCfg(func=mdp.last_action, clip=(-100.0, 100.0))
+
+        def __post_init__(self):
+            self.history_length = 11
+            self.history_order = "time"
+            self.history_newest_first = False
+            self.flatten_history_dim = True
+            self.concatenate_terms = True
+            self.concatenate_dim = -1
+
+    @configclass
+    class ScanCfg(ObservationGroupCfg):
+        value = ObservationTermCfg(func=mdp.scan)
+
+    @configclass
+    class PrivCfg(ObservationGroupCfg):
+        value = ObservationTermCfg(func=mdp.priv, params={"sensor_cfg": MISSING, "asset_cfg": MISSING})
+
+    @configclass
+    class VelocityCfg(ObservationGroupCfg):
+        value = ObservationTermCfg(func=mdp.base_lin_vel, scale=2.0, clip=(-100.0, 100.0))
+
+    @configclass
+    class DepthCfg(ObservationGroupCfg):
+        value = ObservationTermCfg(func=mdp.DepthCamera, params={"offset": MISSING})
+
+    @configclass
+    class FrameNewCfg(ObservationGroupCfg):
+        value = ObservationTermCfg(func=mdp.frame_new)
+
+    @configclass
+    class TerrainIdCfg(ObservationGroupCfg):
+        value = ObservationTermCfg(func=mdp.terrain_id)
+
+    policy: PolicyCfg = PolicyCfg()
+    scan: ScanCfg = ScanCfg()
+    velocity: VelocityCfg = VelocityCfg()
+    priv: PrivCfg = PrivCfg()
+    depth: DepthCfg = DepthCfg()
+    frame_new: FrameNewCfg = FrameNewCfg()
+    terrain_id: TerrainIdCfg = TerrainIdCfg()
 
 
 @configclass
 class RewardsCfg:
-    target = RewardTermCfg(func=rewards.target, weight=2)
-    heading = RewardTermCfg(func=rewards.heading, weight=1)
-    failed = RewardTermCfg(func=rewards.failed, weight=-1)
-    vertical = RewardTermCfg(func=rewards.vertical, weight=-1)
-    angular = RewardTermCfg(func=rewards.angular, weight=-0.05)
-    orientation = RewardTermCfg(func=rewards.orientation, weight=-1)
-    leg_acceleration = RewardTermCfg(func=rewards.leg_acceleration, weight=-2.5e-7)
-    wheel_acceleration = RewardTermCfg(func=rewards.wheel_acceleration, weight=-2.5e-7)
-    leg_velocity = RewardTermCfg(func=rewards.leg_velocity, weight=-0.00001)
-    collision = RewardTermCfg(func=rewards.collision, weight=-5)
-    action_change = RewardTermCfg(func=rewards.action_change, weight=-0.01)
-    torque_change = RewardTermCfg(func=rewards.torque_change, weight=-1e-7)
-    torques = RewardTermCfg(func=rewards.torques, weight=-0.0002)
-    torque_limits = RewardTermCfg(func=rewards.torque_limits, weight=-0.7)
-    velocity_limits = RewardTermCfg(func=rewards.velocity_limits, weight=-0.7)
-    position_limits = RewardTermCfg(func=rewards.position_limits, weight=-3)
-    hips = RewardTermCfg(func=rewards.hips, weight=-0.31)
-    posture = RewardTermCfg(func=rewards.posture, weight=-0.04)
-    stumble = RewardTermCfg(func=rewards.stumble, weight=-1)
-    edge = RewardTermCfg(func=rewards.edge, weight=-0.5)
+    target = RewardTermCfg(func=mdp.target, weight=2)
+    heading = RewardTermCfg(func=mdp.heading, weight=1)
+    failed = RewardTermCfg(func=mdp.is_terminated, weight=-1)
+    vertical = RewardTermCfg(func=mdp.vertical, weight=-1)
+    angular = RewardTermCfg(func=mdp.ang_vel_xy_l2, weight=-0.05)
+    orientation = RewardTermCfg(func=mdp.orientation, weight=-1)
+    leg_acceleration = RewardTermCfg(func=mdp.JointAcceleration, params={"asset_cfg": MISSING}, weight=-2.5e-7)
+    wheel_acceleration = RewardTermCfg(func=mdp.JointAcceleration, params={"asset_cfg": MISSING}, weight=-2.5e-7)
+    leg_velocity = RewardTermCfg(func=mdp.joint_vel_l2, params={"asset_cfg": MISSING}, weight=-0.00001)
+    collision = RewardTermCfg(func=mdp.collision, params={"sensor_cfg": MISSING}, weight=-5)
+    action_change = RewardTermCfg(func=mdp.action_change, weight=-0.01)
+    torque_change = RewardTermCfg(func=mdp.TorqueChange, weight=-1e-7)
+    torques = RewardTermCfg(func=mdp.joint_torques_l2, weight=-0.0002)
+    torque_limits = RewardTermCfg(func=mdp.torque_limits, weight=-0.7)
+    velocity_limits = RewardTermCfg(func=mdp.joint_vel_limits, params={"soft_ratio": 0.98}, weight=-0.7)
+    position_limits = RewardTermCfg(func=mdp.joint_pos_limits, weight=-3)
+    hips = RewardTermCfg(func=mdp.joint_deviation_l2, params={"asset_cfg": MISSING}, weight=-0.31)
+    posture = RewardTermCfg(func=mdp.joint_deviation_l2, params={"asset_cfg": MISSING}, weight=-0.04)
+    stumble = RewardTermCfg(func=mdp.stumble, params={"sensor_cfg": MISSING}, weight=-1)
+    edge = RewardTermCfg(func=mdp.edge, params={"asset_cfg": MISSING, "sensor_cfg": MISSING}, weight=-0.5)
 
 
 @configclass
 class TerminationsCfg:
-    base_collision = TerminationTermCfg(func=done.base_collision)
-    tilt = TerminationTermCfg(func=done.tilt)
-    fall = TerminationTermCfg(func=done.fall)
-    outside = TerminationTermCfg(func=done.outside)
-    success = TerminationTermCfg(func=done.success, time_out=True)
-    time_out = TerminationTermCfg(func=done.timeout, time_out=True)
+    base_collision = TerminationTermCfg(func=mdp.base_collision, params={"sensor_cfg": MISSING})
+    tilt = TerminationTermCfg(func=mdp.tilt)
+    fall = TerminationTermCfg(func=mdp.root_height_below_minimum, params={"minimum_height": -0.25})
+    outside = TerminationTermCfg(func=mdp.outside)
+    # Check truncations only after all failures have populated TerminationManager.terminated.
+    success = TerminationTermCfg(func=mdp.success, time_out=True)
+    time_out = TerminationTermCfg(func=mdp.timeout, time_out=True)
 
 
 @configclass
 class EventsCfg:
-    domain = EventTermCfg(func=events.randomize_body, mode="startup", params={"base": MISSING})
+    domain = EventTermCfg(func=mdp.RandomizeDomain, mode="startup", params={"base": MISSING})
     pose = EventTermCfg(
         func=mdp.reset_root_state_uniform, mode="reset", params={"pose_range": {}, "velocity_range": {}}
     )
@@ -162,22 +165,32 @@ class EventsCfg:
 
 @configclass
 class ActionsCfg:
-    drive: HybridDriveCfg = MISSING
+    legs: mdp.JointPositionActionCfg = MISSING
+    wheels: mdp.JointVelocityActionCfg = MISSING
 
 
 @configclass
 class CommandsCfg:
-    course: CourseCfg = MISSING
+    course: mdp.CourseCfg = MISSING
 
 
 @configclass
 class CurriculumCfg:
-    levels = CurriculumTermCfg(func=curriculum.levels)
+    levels = CurriculumTermCfg(func=mdp.levels)
+
+
+@configclass
+class RecordersCfg(RecorderManagerBaseCfg):
+    dataset_export_mode = DatasetExportMode.EXPORT_NONE
+    export_in_record_pre_reset = False
+    course = RecorderTermCfg(class_type=mdp.CourseRecorder)
 
 
 @configclass
 class TrustLocoEnvCfg(ManagerBasedRLEnvCfg):
-    sim: sim_utils.SimulationCfg = sim_utils.SimulationCfg(dt=0.005, render_interval=4, physics=PhysicsCfg())
+    sim: sim_utils.SimulationCfg = sim_utils.SimulationCfg(
+        dt=0.005, use_newton_actuators=False, render_interval=4, physics=PhysicsCfg()
+    )
     decimation: int = 4
     episode_length_s: float = 20.0
     is_finite_horizon: bool = False
@@ -188,4 +201,5 @@ class TrustLocoEnvCfg(ManagerBasedRLEnvCfg):
     events: EventsCfg = EventsCfg()
     rewards: RewardsCfg = RewardsCfg()
     terminations: TerminationsCfg = TerminationsCfg()
+    recorders: RecordersCfg = RecordersCfg()
     curriculum: CurriculumCfg = CurriculumCfg()

@@ -1,0 +1,1871 @@
+{
+  "seed": 0,
+  "num_envs": 4096,
+  "map": [
+    10,
+    40
+  ],
+  "steps_per_env": 24,
+  "solver": "newton_mjwarp",
+  "device": "RTX A5000",
+  "rss_hwm_mib": 14602.8,
+  "sampled_gpu_mib": 13540,
+  "epochs": [
+    {
+      "iteration": 0,
+      "collection_s": 4.431,
+      "learning_s": 0.699,
+      "losses": {
+        "value": 0.06908391956239938,
+        "surrogate": -0.007760389684699475,
+        "entropy": -22.684077739715576,
+        "velocity": 0.5262306571006775,
+        "context": 0.5858751952648162,
+        "reconstruction": 0.10804141387343406
+      }
+    },
+    {
+      "iteration": 1,
+      "collection_s": 3.337,
+      "learning_s": 2.697,
+      "losses": {
+        "value": 0.12584302462637426,
+        "surrogate": -0.005913960962789133,
+        "entropy": -22.62113161087036,
+        "velocity": 0.23999667465686797,
+        "context": 0.42310222387313845,
+        "reconstruction": 0.11475425157696009,
+        "terrain": 0.1562495317775756
+      }
+    },
+    {
+      "iteration": 2,
+      "collection_s": 3.227,
+      "learning_s": 1.353,
+      "losses": {
+        "value": 0.11013239547610283,
+        "surrogate": -0.005947918140373076,
+        "entropy": -22.54206962585449,
+        "velocity": 0.19900931119918824,
+        "context": 0.31575769931077957,
+        "reconstruction": 0.11639304086565971
+      },
+      "intervals": {
+        "act/history": {
+          "device_ms": 5.6724,
+          "host_ms": 5.8237,
+          "calls": 24
+        },
+        "act/estimator": {
+          "device_ms": 1.9644,
+          "host_ms": 1.362,
+          "calls": 24
+        },
+        "act/actor": {
+          "device_ms": 17.5648,
+          "host_ms": 112.3442,
+          "calls": 24
+        },
+        "act/critic": {
+          "device_ms": 12.5281,
+          "host_ms": 2.97,
+          "calls": 24
+        },
+        "act": {
+          "device_ms": 149.8008,
+          "host_ms": 236.5633,
+          "calls": 24
+        },
+        "environment/process_action": {
+          "device_ms": 0.6811,
+          "host_ms": 2.4615,
+          "calls": 24
+        },
+        "environment/apply_action": {
+          "device_ms": 2.4598,
+          "host_ms": 14.9296,
+          "calls": 96
+        },
+        "environment/write": {
+          "device_ms": 20.9511,
+          "host_ms": 33.5834,
+          "calls": 96
+        },
+        "environment/physics/newton": {
+          "device_ms": 2322.5003,
+          "host_ms": 2.655,
+          "calls": 96
+        },
+        "environment/physics": {
+          "device_ms": 2323.0462,
+          "host_ms": 4.8504,
+          "calls": 96
+        },
+        "environment/scene": {
+          "device_ms": 6.3237,
+          "host_ms": 15.4578,
+          "calls": 96
+        },
+        "environment/termination": {
+          "device_ms": 3.8356,
+          "host_ms": 12.737,
+          "calls": 24
+        },
+        "environment/reward": {
+          "device_ms": 12.2993,
+          "host_ms": 33.7378,
+          "calls": 24
+        },
+        "environment/record_post_step": {
+          "device_ms": 1.4653,
+          "host_ms": 3.5122,
+          "calls": 24
+        },
+        "environment/nonzero": {
+          "device_ms": 3.8811,
+          "host_ms": 2246.694,
+          "calls": 48
+        },
+        "environment/reset/item": {
+          "device_ms": 2.3461,
+          "host_ms": 2.1418,
+          "calls": 138
+        },
+        "environment/reset": {
+          "device_ms": 92.7048,
+          "host_ms": 92.4858,
+          "calls": 23
+        },
+        "environment/command/nonzero": {
+          "device_ms": 1.1123,
+          "host_ms": 1.1342,
+          "calls": 24
+        },
+        "environment/command": {
+          "device_ms": 10.8669,
+          "host_ms": 10.7575,
+          "calls": 24
+        },
+        "environment/observation/policy": {
+          "device_ms": 15.0954,
+          "host_ms": 13.6,
+          "calls": 24
+        },
+        "environment/observation/scan": {
+          "device_ms": 11.9132,
+          "host_ms": 7.9978,
+          "calls": 24
+        },
+        "environment/observation/velocity": {
+          "device_ms": 0.2264,
+          "host_ms": 1.0344,
+          "calls": 24
+        },
+        "environment/observation/priv": {
+          "device_ms": 1.0655,
+          "host_ms": 3.1514,
+          "calls": 24
+        },
+        "environment/observation/depth": {
+          "device_ms": 535.8475,
+          "host_ms": 442.9896,
+          "calls": 24
+        },
+        "environment/observation/frame_new": {
+          "device_ms": 0.1331,
+          "host_ms": 0.6572,
+          "calls": 24
+        },
+        "environment/observation/terrain_id": {
+          "device_ms": 0.2156,
+          "host_ms": 0.6308,
+          "calls": 24
+        },
+        "environment/observation": {
+          "device_ms": 565.0459,
+          "host_ms": 473.8022,
+          "calls": 24
+        },
+        "environment": {
+          "device_ms": 3054.7067,
+          "host_ms": 2970.3446,
+          "calls": 24
+        },
+        "process_env_step": {
+          "device_ms": 2.7547,
+          "host_ms": 6.4957,
+          "calls": 24
+        },
+        "act/fusion/vision": {
+          "device_ms": 84.3561,
+          "host_ms": 1.2123,
+          "calls": 5
+        },
+        "act/fusion/motion": {
+          "device_ms": 0.3031,
+          "host_ms": 0.2211,
+          "calls": 5
+        },
+        "act/fusion/attention": {
+          "device_ms": 1.4614,
+          "host_ms": 1.3316,
+          "calls": 5
+        },
+        "act/fusion/gru": {
+          "device_ms": 9.7832,
+          "host_ms": 0.8973,
+          "calls": 5
+        },
+        "act/fusion": {
+          "device_ms": 101.9713,
+          "host_ms": 6.5296,
+          "calls": 5
+        },
+        "compute_returns/critic": {
+          "device_ms": 0.5506,
+          "host_ms": 0.1949,
+          "calls": 1
+        },
+        "compute_returns": {
+          "device_ms": 1.7782,
+          "host_ms": 1.7614,
+          "calls": 1
+        },
+        "update/ppo/sample": {
+          "device_ms": 10.9365,
+          "host_ms": 4.2307,
+          "calls": 21
+        },
+        "update/ppo/actor": {
+          "device_ms": 45.2378,
+          "host_ms": 50.3326,
+          "calls": 20
+        },
+        "update/ppo/critic": {
+          "device_ms": 58.2539,
+          "host_ms": 2.6405,
+          "calls": 20
+        },
+        "update/ppo/backward": {
+          "device_ms": 137.0336,
+          "host_ms": 136.2395,
+          "calls": 20
+        },
+        "update/ppo/optim/item": {
+          "device_ms": 6.1499,
+          "host_ms": 0.4502,
+          "calls": 1080
+        },
+        "update/ppo/optim": {
+          "device_ms": 22.1725,
+          "host_ms": 21.8143,
+          "calls": 20
+        },
+        "update/ppo/item": {
+          "device_ms": 0.8976,
+          "host_ms": 0.9362,
+          "calls": 61
+        },
+        "update/ppo": {
+          "device_ms": 297.2382,
+          "host_ms": 297.0801,
+          "calls": 1
+        },
+        "update/estimator": {
+          "device_ms": 7.4805,
+          "host_ms": 1.7672,
+          "calls": 20
+        },
+        "update/backward": {
+          "device_ms": 43.1864,
+          "host_ms": 15.151,
+          "calls": 40
+        },
+        "update/item": {
+          "device_ms": 1.4557,
+          "host_ms": 2.624,
+          "calls": 85
+        },
+        "update/optim_estimator/item": {
+          "device_ms": 1.3583,
+          "host_ms": 0.1087,
+          "calls": 240
+        },
+        "update/optim_estimator": {
+          "device_ms": 7.123,
+          "host_ms": 6.8224,
+          "calls": 20
+        },
+        "update/history": {
+          "device_ms": 22.1584,
+          "host_ms": 3.446,
+          "calls": 20
+        },
+        "update/optim_history/item": {
+          "device_ms": 2.0626,
+          "host_ms": 0.137,
+          "calls": 320
+        },
+        "update/optim_history": {
+          "device_ms": 8.6205,
+          "host_ms": 8.2005,
+          "calls": 20
+        },
+        "update/_train_ae/ae": {
+          "device_ms": 327.4678,
+          "host_ms": 16.9983,
+          "calls": 40
+        },
+        "update/_train_ae/backward": {
+          "device_ms": 603.0143,
+          "host_ms": 28.2333,
+          "calls": 40
+        },
+        "update/_train_ae/item": {
+          "device_ms": 1.0334,
+          "host_ms": 881.3473,
+          "calls": 45
+        },
+        "update/_train_ae/optim_ae/item": {
+          "device_ms": 1.2285,
+          "host_ms": 0.0581,
+          "calls": 120
+        },
+        "update/_train_ae/optim_ae": {
+          "device_ms": 4.1077,
+          "host_ms": 3.9162,
+          "calls": 5
+        },
+        "update/_train_ae": {
+          "device_ms": 942.3181,
+          "host_ms": 941.7961,
+          "calls": 5
+        },
+        "update": {
+          "device_ms": 1351.8335,
+          "host_ms": 1351.1422,
+          "calls": 1
+        }
+      }
+    },
+    {
+      "iteration": 3,
+      "collection_s": 3.287,
+      "learning_s": 2.514,
+      "losses": {
+        "value": 0.0802635783329606,
+        "surrogate": -0.007400368637172505,
+        "entropy": -22.458363151550294,
+        "velocity": 0.1848067156970501,
+        "context": 0.28561681509017944,
+        "reconstruction": 0.10721089914441109,
+        "terrain": 0.2036136428359896
+      },
+      "intervals": {
+        "item": {
+          "device_ms": 0.8474,
+          "host_ms": 0.3181,
+          "calls": 27
+        },
+        "act/history": {
+          "device_ms": 5.4716,
+          "host_ms": 5.8896,
+          "calls": 24
+        },
+        "act/estimator": {
+          "device_ms": 1.9169,
+          "host_ms": 1.386,
+          "calls": 24
+        },
+        "act/actor": {
+          "device_ms": 16.7548,
+          "host_ms": 110.8115,
+          "calls": 24
+        },
+        "act/critic": {
+          "device_ms": 12.6671,
+          "host_ms": 2.9435,
+          "calls": 24
+        },
+        "act": {
+          "device_ms": 146.5848,
+          "host_ms": 234.1496,
+          "calls": 24
+        },
+        "environment/process_action": {
+          "device_ms": 0.6863,
+          "host_ms": 2.421,
+          "calls": 24
+        },
+        "environment/apply_action": {
+          "device_ms": 2.3845,
+          "host_ms": 14.8586,
+          "calls": 96
+        },
+        "environment/write": {
+          "device_ms": 21.894,
+          "host_ms": 34.272,
+          "calls": 96
+        },
+        "environment/physics/newton": {
+          "device_ms": 2381.6158,
+          "host_ms": 2.6595,
+          "calls": 96
+        },
+        "environment/physics": {
+          "device_ms": 2382.1427,
+          "host_ms": 4.8021,
+          "calls": 96
+        },
+        "environment/scene": {
+          "device_ms": 7.3303,
+          "host_ms": 14.9316,
+          "calls": 96
+        },
+        "environment/termination": {
+          "device_ms": 3.7,
+          "host_ms": 12.6349,
+          "calls": 24
+        },
+        "environment/reward": {
+          "device_ms": 12.8696,
+          "host_ms": 34.2402,
+          "calls": 24
+        },
+        "environment/record_post_step": {
+          "device_ms": 2.0029,
+          "host_ms": 3.5976,
+          "calls": 24
+        },
+        "environment/nonzero": {
+          "device_ms": 4.5262,
+          "host_ms": 2309.0942,
+          "calls": 48
+        },
+        "environment/reset/item": {
+          "device_ms": 2.3672,
+          "host_ms": 3.1177,
+          "calls": 144
+        },
+        "environment/reset": {
+          "device_ms": 96.5673,
+          "host_ms": 96.5259,
+          "calls": 24
+        },
+        "environment/command/nonzero": {
+          "device_ms": 1.4315,
+          "host_ms": 1.232,
+          "calls": 24
+        },
+        "environment/command": {
+          "device_ms": 11.7427,
+          "host_ms": 11.3727,
+          "calls": 24
+        },
+        "environment/observation/policy": {
+          "device_ms": 15.4695,
+          "host_ms": 13.928,
+          "calls": 24
+        },
+        "environment/observation/scan": {
+          "device_ms": 11.8047,
+          "host_ms": 8.1408,
+          "calls": 24
+        },
+        "environment/observation/velocity": {
+          "device_ms": 0.2325,
+          "host_ms": 1.0624,
+          "calls": 24
+        },
+        "environment/observation/priv": {
+          "device_ms": 1.2654,
+          "host_ms": 3.2157,
+          "calls": 24
+        },
+        "environment/observation/depth": {
+          "device_ms": 531.7945,
+          "host_ms": 437.4623,
+          "calls": 24
+        },
+        "environment/observation/frame_new": {
+          "device_ms": 0.1311,
+          "host_ms": 0.6464,
+          "calls": 24
+        },
+        "environment/observation/terrain_id": {
+          "device_ms": 0.2192,
+          "host_ms": 0.7035,
+          "calls": 24
+        },
+        "environment/observation": {
+          "device_ms": 561.4753,
+          "host_ms": 468.8037,
+          "calls": 24
+        },
+        "environment": {
+          "device_ms": 3118.5977,
+          "host_ms": 3032.8335,
+          "calls": 24
+        },
+        "process_env_step": {
+          "device_ms": 2.5611,
+          "host_ms": 7.0787,
+          "calls": 24
+        },
+        "act/fusion/vision": {
+          "device_ms": 83.3404,
+          "host_ms": 0.7426,
+          "calls": 5
+        },
+        "act/fusion/motion": {
+          "device_ms": 0.7803,
+          "host_ms": 0.2153,
+          "calls": 5
+        },
+        "act/fusion/attention": {
+          "device_ms": 1.2965,
+          "host_ms": 1.3536,
+          "calls": 5
+        },
+        "act/fusion/gru": {
+          "device_ms": 10.111,
+          "host_ms": 0.8633,
+          "calls": 5
+        },
+        "act/fusion": {
+          "device_ms": 100.2168,
+          "host_ms": 5.8693,
+          "calls": 5
+        },
+        "compute_returns/critic": {
+          "device_ms": 0.6047,
+          "host_ms": 0.1887,
+          "calls": 1
+        },
+        "compute_returns": {
+          "device_ms": 1.8191,
+          "host_ms": 1.8049,
+          "calls": 1
+        },
+        "update/ppo/sample": {
+          "device_ms": 10.3261,
+          "host_ms": 4.0707,
+          "calls": 21
+        },
+        "update/ppo/actor": {
+          "device_ms": 44.7929,
+          "host_ms": 49.4019,
+          "calls": 20
+        },
+        "update/ppo/critic": {
+          "device_ms": 56.7018,
+          "host_ms": 2.6814,
+          "calls": 20
+        },
+        "update/ppo/backward": {
+          "device_ms": 131.3014,
+          "host_ms": 131.3553,
+          "calls": 20
+        },
+        "update/ppo/optim/item": {
+          "device_ms": 5.9905,
+          "host_ms": 0.4319,
+          "calls": 1080
+        },
+        "update/ppo/optim": {
+          "device_ms": 21.2705,
+          "host_ms": 20.479,
+          "calls": 20
+        },
+        "update/ppo/item": {
+          "device_ms": 0.8942,
+          "host_ms": 0.9491,
+          "calls": 61
+        },
+        "update/ppo": {
+          "device_ms": 285.6174,
+          "host_ms": 285.4655,
+          "calls": 1
+        },
+        "update/estimator": {
+          "device_ms": 7.612,
+          "host_ms": 1.829,
+          "calls": 20
+        },
+        "update/backward": {
+          "device_ms": 43.5337,
+          "host_ms": 15.0102,
+          "calls": 40
+        },
+        "update/item": {
+          "device_ms": 1.4149,
+          "host_ms": 4.5614,
+          "calls": 85
+        },
+        "update/optim_estimator/item": {
+          "device_ms": 1.6384,
+          "host_ms": 0.106,
+          "calls": 240
+        },
+        "update/optim_estimator": {
+          "device_ms": 7.1277,
+          "host_ms": 6.818,
+          "calls": 20
+        },
+        "update/history": {
+          "device_ms": 22.4786,
+          "host_ms": 3.495,
+          "calls": 20
+        },
+        "update/optim_history/item": {
+          "device_ms": 1.7732,
+          "host_ms": 0.1348,
+          "calls": 320
+        },
+        "update/optim_history": {
+          "device_ms": 8.9346,
+          "host_ms": 7.955,
+          "calls": 20
+        },
+        "update/_train_ae/ae": {
+          "device_ms": 333.3875,
+          "host_ms": 16.1978,
+          "calls": 40
+        },
+        "update/_train_ae/backward": {
+          "device_ms": 615.4358,
+          "host_ms": 27.4349,
+          "calls": 40
+        },
+        "update/_train_ae/item": {
+          "device_ms": 1.0542,
+          "host_ms": 901.3542,
+          "calls": 45
+        },
+        "update/_train_ae/optim_ae/item": {
+          "device_ms": 0.5711,
+          "host_ms": 0.0522,
+          "calls": 120
+        },
+        "update/_train_ae/optim_ae": {
+          "device_ms": 3.6208,
+          "host_ms": 3.4231,
+          "calls": 5
+        },
+        "update/_train_ae": {
+          "device_ms": 959.8445,
+          "host_ms": 959.3182,
+          "calls": 5
+        },
+        "update/_train_fusion/fusion/vision": {
+          "device_ms": 263.1477,
+          "host_ms": 28.3712,
+          "calls": 256
+        },
+        "update/_train_fusion/fusion/motion": {
+          "device_ms": 6.3489,
+          "host_ms": 13.0867,
+          "calls": 256
+        },
+        "update/_train_fusion/fusion/attention": {
+          "device_ms": 14.7229,
+          "host_ms": 64.7464,
+          "calls": 256
+        },
+        "update/_train_fusion/fusion/gru": {
+          "device_ms": 38.5612,
+          "host_ms": 24.1092,
+          "calls": 256
+        },
+        "update/_train_fusion/fusion": {
+          "device_ms": 370.4965,
+          "host_ms": 257.9538,
+          "calls": 256
+        },
+        "update/_train_fusion/backward": {
+          "device_ms": 697.2113,
+          "host_ms": 351.7616,
+          "calls": 32
+        },
+        "update/_train_fusion/item": {
+          "device_ms": 1.4371,
+          "host_ms": 2.3999,
+          "calls": 64
+        },
+        "update/_train_fusion/optim_fusion/item": {
+          "device_ms": 12.6038,
+          "host_ms": 0.7346,
+          "calls": 1856
+        },
+        "update/_train_fusion/optim_fusion": {
+          "device_ms": 39.6591,
+          "host_ms": 38.7675,
+          "calls": 32
+        },
+        "update/_train_fusion": {
+          "device_ms": 1152.3949,
+          "host_ms": 1151.7929,
+          "calls": 1
+        },
+        "update": {
+          "device_ms": 2513.2109,
+          "host_ms": 2511.9308,
+          "calls": 1
+        }
+      }
+    },
+    {
+      "iteration": 4,
+      "collection_s": 3.315,
+      "learning_s": 2.361,
+      "losses": {
+        "value": 0.0744156775996089,
+        "surrogate": -0.00789882789249532,
+        "entropy": -22.393405818939208,
+        "velocity": 0.1661156691610813,
+        "context": 0.28696746975183485,
+        "reconstruction": 0.09273585677146912,
+        "terrain": 0.13097628392279148
+      },
+      "intervals": {
+        "item": {
+          "device_ms": 0.9942,
+          "host_ms": 0.4649,
+          "calls": 27
+        },
+        "act/history": {
+          "device_ms": 7.7117,
+          "host_ms": 5.9973,
+          "calls": 24
+        },
+        "act/estimator": {
+          "device_ms": 1.9756,
+          "host_ms": 1.4099,
+          "calls": 24
+        },
+        "act/actor": {
+          "device_ms": 18.2208,
+          "host_ms": 95.997,
+          "calls": 24
+        },
+        "act/critic": {
+          "device_ms": 12.5564,
+          "host_ms": 2.9437,
+          "calls": 24
+        },
+        "act": {
+          "device_ms": 131.1672,
+          "host_ms": 202.6429,
+          "calls": 24
+        },
+        "environment/process_action": {
+          "device_ms": 0.6852,
+          "host_ms": 2.4792,
+          "calls": 24
+        },
+        "environment/apply_action": {
+          "device_ms": 2.8478,
+          "host_ms": 14.8756,
+          "calls": 96
+        },
+        "environment/write": {
+          "device_ms": 20.2045,
+          "host_ms": 33.7269,
+          "calls": 96
+        },
+        "environment/physics/newton": {
+          "device_ms": 2414.6404,
+          "host_ms": 2.6896,
+          "calls": 96
+        },
+        "environment/physics": {
+          "device_ms": 2415.129,
+          "host_ms": 4.848,
+          "calls": 96
+        },
+        "environment/scene": {
+          "device_ms": 6.8015,
+          "host_ms": 14.9829,
+          "calls": 96
+        },
+        "environment/termination": {
+          "device_ms": 3.5125,
+          "host_ms": 12.6536,
+          "calls": 24
+        },
+        "environment/reward": {
+          "device_ms": 12.9741,
+          "host_ms": 33.9148,
+          "calls": 24
+        },
+        "environment/record_post_step": {
+          "device_ms": 1.6599,
+          "host_ms": 3.5519,
+          "calls": 24
+        },
+        "environment/nonzero": {
+          "device_ms": 4.7906,
+          "host_ms": 2339.9241,
+          "calls": 48
+        },
+        "environment/reset/item": {
+          "device_ms": 2.4392,
+          "host_ms": 2.5567,
+          "calls": 144
+        },
+        "environment/reset": {
+          "device_ms": 95.0671,
+          "host_ms": 95.4135,
+          "calls": 24
+        },
+        "environment/command/nonzero": {
+          "device_ms": 1.1218,
+          "host_ms": 1.1147,
+          "calls": 24
+        },
+        "environment/command": {
+          "device_ms": 11.2346,
+          "host_ms": 11.096,
+          "calls": 24
+        },
+        "environment/observation/policy": {
+          "device_ms": 15.7802,
+          "host_ms": 13.7574,
+          "calls": 24
+        },
+        "environment/observation/scan": {
+          "device_ms": 11.732,
+          "host_ms": 7.9907,
+          "calls": 24
+        },
+        "environment/observation/velocity": {
+          "device_ms": 0.2392,
+          "host_ms": 1.1743,
+          "calls": 24
+        },
+        "environment/observation/priv": {
+          "device_ms": 1.738,
+          "host_ms": 3.2481,
+          "calls": 24
+        },
+        "environment/observation/depth": {
+          "device_ms": 545.4468,
+          "host_ms": 449.3608,
+          "calls": 24
+        },
+        "environment/observation/frame_new": {
+          "device_ms": 0.1293,
+          "host_ms": 0.6486,
+          "calls": 24
+        },
+        "environment/observation/terrain_id": {
+          "device_ms": 0.2213,
+          "host_ms": 0.6413,
+          "calls": 24
+        },
+        "environment/observation": {
+          "device_ms": 575.9084,
+          "host_ms": 480.5952,
+          "calls": 24
+        },
+        "environment": {
+          "device_ms": 3161.9606,
+          "host_ms": 3073.7341,
+          "calls": 24
+        },
+        "process_env_step": {
+          "device_ms": 2.563,
+          "host_ms": 6.7451,
+          "calls": 24
+        },
+        "act/fusion/vision": {
+          "device_ms": 68.4022,
+          "host_ms": 0.7586,
+          "calls": 4
+        },
+        "act/fusion/motion": {
+          "device_ms": 0.2458,
+          "host_ms": 0.1744,
+          "calls": 4
+        },
+        "act/fusion/attention": {
+          "device_ms": 1.0396,
+          "host_ms": 1.1531,
+          "calls": 4
+        },
+        "act/fusion/gru": {
+          "device_ms": 8.3251,
+          "host_ms": 0.8128,
+          "calls": 4
+        },
+        "act/fusion": {
+          "device_ms": 82.3818,
+          "host_ms": 5.2996,
+          "calls": 4
+        },
+        "compute_returns/critic": {
+          "device_ms": 0.6088,
+          "host_ms": 0.2375,
+          "calls": 1
+        },
+        "compute_returns": {
+          "device_ms": 1.9691,
+          "host_ms": 1.9518,
+          "calls": 1
+        },
+        "update/ppo/sample": {
+          "device_ms": 10.6485,
+          "host_ms": 4.2791,
+          "calls": 21
+        },
+        "update/ppo/actor": {
+          "device_ms": 50.3048,
+          "host_ms": 54.6177,
+          "calls": 20
+        },
+        "update/ppo/critic": {
+          "device_ms": 57.7528,
+          "host_ms": 2.9236,
+          "calls": 20
+        },
+        "update/ppo/backward": {
+          "device_ms": 136.0893,
+          "host_ms": 135.5875,
+          "calls": 20
+        },
+        "update/ppo/optim/item": {
+          "device_ms": 6.1417,
+          "host_ms": 0.4533,
+          "calls": 1080
+        },
+        "update/ppo/optim": {
+          "device_ms": 22.0234,
+          "host_ms": 20.9184,
+          "calls": 20
+        },
+        "update/ppo/item": {
+          "device_ms": 0.934,
+          "host_ms": 1.4461,
+          "calls": 61
+        },
+        "update/ppo": {
+          "device_ms": 300.4653,
+          "host_ms": 300.3046,
+          "calls": 1
+        },
+        "update/estimator": {
+          "device_ms": 7.5284,
+          "host_ms": 1.8674,
+          "calls": 20
+        },
+        "update/backward": {
+          "device_ms": 44.7689,
+          "host_ms": 17.847,
+          "calls": 40
+        },
+        "update/item": {
+          "device_ms": 1.441,
+          "host_ms": 2.9555,
+          "calls": 85
+        },
+        "update/optim_estimator/item": {
+          "device_ms": 1.2687,
+          "host_ms": 0.1062,
+          "calls": 240
+        },
+        "update/optim_estimator": {
+          "device_ms": 7.1708,
+          "host_ms": 6.9285,
+          "calls": 20
+        },
+        "update/history": {
+          "device_ms": 22.5759,
+          "host_ms": 4.014,
+          "calls": 20
+        },
+        "update/optim_history/item": {
+          "device_ms": 2.281,
+          "host_ms": 0.1401,
+          "calls": 320
+        },
+        "update/optim_history": {
+          "device_ms": 8.6124,
+          "host_ms": 8.2279,
+          "calls": 20
+        },
+        "update/_train_ae/ae": {
+          "device_ms": 263.6802,
+          "host_ms": 14.5372,
+          "calls": 32
+        },
+        "update/_train_ae/backward": {
+          "device_ms": 489.3686,
+          "host_ms": 23.7677,
+          "calls": 32
+        },
+        "update/_train_ae/item": {
+          "device_ms": 0.9502,
+          "host_ms": 711.0576,
+          "calls": 36
+        },
+        "update/_train_ae/optim_ae/item": {
+          "device_ms": 0.4521,
+          "host_ms": 0.0435,
+          "calls": 96
+        },
+        "update/_train_ae/optim_ae": {
+          "device_ms": 2.9279,
+          "host_ms": 2.889,
+          "calls": 4
+        },
+        "update/_train_ae": {
+          "device_ms": 762.5774,
+          "host_ms": 762.1618,
+          "calls": 4
+        },
+        "update/_train_fusion/fusion/vision": {
+          "device_ms": 269.0159,
+          "host_ms": 28.9147,
+          "calls": 256
+        },
+        "update/_train_fusion/fusion/motion": {
+          "device_ms": 6.3292,
+          "host_ms": 12.694,
+          "calls": 256
+        },
+        "update/_train_fusion/fusion/attention": {
+          "device_ms": 16.2498,
+          "host_ms": 65.4245,
+          "calls": 256
+        },
+        "update/_train_fusion/fusion/gru": {
+          "device_ms": 37.3799,
+          "host_ms": 24.643,
+          "calls": 256
+        },
+        "update/_train_fusion/fusion": {
+          "device_ms": 375.9882,
+          "host_ms": 260.6568,
+          "calls": 256
+        },
+        "update/_train_fusion/backward": {
+          "device_ms": 717.7754,
+          "host_ms": 351.2848,
+          "calls": 32
+        },
+        "update/_train_fusion/item": {
+          "device_ms": 1.398,
+          "host_ms": 2.9424,
+          "calls": 64
+        },
+        "update/_train_fusion/optim_fusion/item": {
+          "device_ms": 10.8183,
+          "host_ms": 0.7166,
+          "calls": 1856
+        },
+        "update/_train_fusion/optim_fusion": {
+          "device_ms": 38.8543,
+          "host_ms": 37.9436,
+          "calls": 32
+        },
+        "update/_train_fusion": {
+          "device_ms": 1181.714,
+          "host_ms": 1181.1002,
+          "calls": 1
+        },
+        "update": {
+          "device_ms": 2359.9209,
+          "host_ms": 2358.7213,
+          "calls": 1
+        }
+      }
+    },
+    {
+      "iteration": 5,
+      "collection_s": 3.269,
+      "learning_s": 1.359,
+      "losses": {
+        "value": 0.053871954418718816,
+        "surrogate": -0.009389509265020024,
+        "entropy": -22.338183784484862,
+        "velocity": 0.15690824389457703,
+        "context": 0.2781195119023323,
+        "reconstruction": 0.07571532409638167
+      },
+      "intervals": {
+        "item": {
+          "device_ms": 0.9426,
+          "host_ms": 0.4697,
+          "calls": 27
+        },
+        "act/fusion/vision": {
+          "device_ms": 86.5946,
+          "host_ms": 0.8525,
+          "calls": 5
+        },
+        "act/fusion/motion": {
+          "device_ms": 0.3054,
+          "host_ms": 0.2134,
+          "calls": 5
+        },
+        "act/fusion/attention": {
+          "device_ms": 1.8954,
+          "host_ms": 1.3448,
+          "calls": 5
+        },
+        "act/fusion/gru": {
+          "device_ms": 10.8924,
+          "host_ms": 0.881,
+          "calls": 5
+        },
+        "act/fusion": {
+          "device_ms": 104.4429,
+          "host_ms": 6.0584,
+          "calls": 5
+        },
+        "act/history": {
+          "device_ms": 5.8211,
+          "host_ms": 5.7768,
+          "calls": 24
+        },
+        "act/estimator": {
+          "device_ms": 1.974,
+          "host_ms": 1.3334,
+          "calls": 24
+        },
+        "act/actor": {
+          "device_ms": 17.2168,
+          "host_ms": 115.3495,
+          "calls": 24
+        },
+        "act/critic": {
+          "device_ms": 12.6275,
+          "host_ms": 3.0245,
+          "calls": 24
+        },
+        "act": {
+          "device_ms": 151.1725,
+          "host_ms": 223.9084,
+          "calls": 24
+        },
+        "environment/process_action": {
+          "device_ms": 0.6853,
+          "host_ms": 2.4833,
+          "calls": 24
+        },
+        "environment/apply_action": {
+          "device_ms": 3.0534,
+          "host_ms": 14.8865,
+          "calls": 96
+        },
+        "environment/write": {
+          "device_ms": 21.0786,
+          "host_ms": 33.9135,
+          "calls": 96
+        },
+        "environment/physics/newton": {
+          "device_ms": 2450.6953,
+          "host_ms": 2.6575,
+          "calls": 96
+        },
+        "environment/physics": {
+          "device_ms": 2451.2097,
+          "host_ms": 4.7996,
+          "calls": 96
+        },
+        "environment/scene": {
+          "device_ms": 5.9066,
+          "host_ms": 15.0227,
+          "calls": 96
+        },
+        "environment/termination": {
+          "device_ms": 3.8463,
+          "host_ms": 12.5551,
+          "calls": 24
+        },
+        "environment/reward": {
+          "device_ms": 13.0081,
+          "host_ms": 33.6002,
+          "calls": 24
+        },
+        "environment/record_post_step": {
+          "device_ms": 1.4838,
+          "host_ms": 3.5821,
+          "calls": 24
+        },
+        "environment/nonzero": {
+          "device_ms": 5.1375,
+          "host_ms": 2376.7734,
+          "calls": 48
+        },
+        "environment/reset/item": {
+          "device_ms": 2.397,
+          "host_ms": 2.6396,
+          "calls": 144
+        },
+        "environment/reset": {
+          "device_ms": 95.3798,
+          "host_ms": 95.4335,
+          "calls": 24
+        },
+        "environment/command/nonzero": {
+          "device_ms": 1.4586,
+          "host_ms": 1.4597,
+          "calls": 24
+        },
+        "environment/command": {
+          "device_ms": 12.6504,
+          "host_ms": 12.1489,
+          "calls": 24
+        },
+        "environment/observation/policy": {
+          "device_ms": 15.1923,
+          "host_ms": 13.9042,
+          "calls": 24
+        },
+        "environment/observation/scan": {
+          "device_ms": 12.6935,
+          "host_ms": 8.0023,
+          "calls": 24
+        },
+        "environment/observation/velocity": {
+          "device_ms": 0.2406,
+          "host_ms": 1.0123,
+          "calls": 24
+        },
+        "environment/observation/priv": {
+          "device_ms": 1.2719,
+          "host_ms": 3.1822,
+          "calls": 24
+        },
+        "environment/observation/depth": {
+          "device_ms": 441.7239,
+          "host_ms": 363.4877,
+          "calls": 24
+        },
+        "environment/observation/frame_new": {
+          "device_ms": 0.1303,
+          "host_ms": 0.6253,
+          "calls": 24
+        },
+        "environment/observation/terrain_id": {
+          "device_ms": 0.2191,
+          "host_ms": 0.58,
+          "calls": 24
+        },
+        "environment/observation": {
+          "device_ms": 471.9636,
+          "host_ms": 394.4106,
+          "calls": 24
+        },
+        "environment": {
+          "device_ms": 3096.2975,
+          "host_ms": 3025.0409,
+          "calls": 24
+        },
+        "process_env_step": {
+          "device_ms": 2.5634,
+          "host_ms": 6.595,
+          "calls": 24
+        },
+        "compute_returns/critic": {
+          "device_ms": 0.757,
+          "host_ms": 0.1918,
+          "calls": 1
+        },
+        "compute_returns": {
+          "device_ms": 1.7145,
+          "host_ms": 1.7016,
+          "calls": 1
+        },
+        "update/ppo/sample": {
+          "device_ms": 10.5062,
+          "host_ms": 4.2055,
+          "calls": 21
+        },
+        "update/ppo/actor": {
+          "device_ms": 45.654,
+          "host_ms": 50.4315,
+          "calls": 20
+        },
+        "update/ppo/critic": {
+          "device_ms": 56.4007,
+          "host_ms": 2.7537,
+          "calls": 20
+        },
+        "update/ppo/backward": {
+          "device_ms": 134.5657,
+          "host_ms": 133.6168,
+          "calls": 20
+        },
+        "update/ppo/optim/item": {
+          "device_ms": 6.3848,
+          "host_ms": 0.4369,
+          "calls": 1080
+        },
+        "update/ppo/optim": {
+          "device_ms": 20.9648,
+          "host_ms": 20.7823,
+          "calls": 20
+        },
+        "update/ppo/item": {
+          "device_ms": 0.9327,
+          "host_ms": 1.2359,
+          "calls": 61
+        },
+        "update/ppo": {
+          "device_ms": 290.2387,
+          "host_ms": 290.0844,
+          "calls": 1
+        },
+        "update/estimator": {
+          "device_ms": 7.5573,
+          "host_ms": 1.8004,
+          "calls": 20
+        },
+        "update/backward": {
+          "device_ms": 42.6363,
+          "host_ms": 15.3365,
+          "calls": 40
+        },
+        "update/item": {
+          "device_ms": 1.4388,
+          "host_ms": 3.3815,
+          "calls": 85
+        },
+        "update/optim_estimator/item": {
+          "device_ms": 1.4043,
+          "host_ms": 0.1134,
+          "calls": 240
+        },
+        "update/optim_estimator": {
+          "device_ms": 7.0657,
+          "host_ms": 6.8603,
+          "calls": 20
+        },
+        "update/history": {
+          "device_ms": 22.3621,
+          "host_ms": 3.5376,
+          "calls": 20
+        },
+        "update/optim_history/item": {
+          "device_ms": 2.0782,
+          "host_ms": 0.1359,
+          "calls": 320
+        },
+        "update/optim_history": {
+          "device_ms": 8.4778,
+          "host_ms": 8.0507,
+          "calls": 20
+        },
+        "update/_train_ae/ae": {
+          "device_ms": 331.1937,
+          "host_ms": 17.3497,
+          "calls": 40
+        },
+        "update/_train_ae/backward": {
+          "device_ms": 611.4775,
+          "host_ms": 27.4929,
+          "calls": 40
+        },
+        "update/_train_ae/item": {
+          "device_ms": 1.1019,
+          "host_ms": 894.0266,
+          "calls": 45
+        },
+        "update/_train_ae/optim_ae/item": {
+          "device_ms": 1.129,
+          "host_ms": 0.0505,
+          "calls": 120
+        },
+        "update/_train_ae/optim_ae": {
+          "device_ms": 4.1346,
+          "host_ms": 3.3408,
+          "calls": 5
+        },
+        "update/_train_ae": {
+          "device_ms": 954.4207,
+          "host_ms": 953.6192,
+          "calls": 5
+        },
+        "update": {
+          "device_ms": 1357.4425,
+          "host_ms": 1356.7473,
+          "calls": 1
+        }
+      }
+    },
+    {
+      "iteration": 6,
+      "collection_s": 3.391,
+      "learning_s": 2.524,
+      "losses": {
+        "value": 0.04756566137075424,
+        "surrogate": -0.009195866051595659,
+        "entropy": -22.279491329193114,
+        "velocity": 0.15655723735690116,
+        "context": 0.2851194769144058,
+        "reconstruction": 0.059069531969726086,
+        "terrain": 0.20144282607361674
+      },
+      "intervals": {
+        "item": {
+          "device_ms": 0.8922,
+          "host_ms": 0.3005,
+          "calls": 27
+        },
+        "act/history": {
+          "device_ms": 5.4999,
+          "host_ms": 5.8974,
+          "calls": 24
+        },
+        "act/estimator": {
+          "device_ms": 1.9856,
+          "host_ms": 1.3949,
+          "calls": 24
+        },
+        "act/actor": {
+          "device_ms": 19.349,
+          "host_ms": 115.1066,
+          "calls": 24
+        },
+        "act/critic": {
+          "device_ms": 12.6596,
+          "host_ms": 2.9614,
+          "calls": 24
+        },
+        "act": {
+          "device_ms": 152.3755,
+          "host_ms": 242.0378,
+          "calls": 24
+        },
+        "environment/process_action": {
+          "device_ms": 0.6978,
+          "host_ms": 2.4931,
+          "calls": 24
+        },
+        "environment/apply_action": {
+          "device_ms": 3.1086,
+          "host_ms": 14.9317,
+          "calls": 96
+        },
+        "environment/write": {
+          "device_ms": 20.0017,
+          "host_ms": 34.1292,
+          "calls": 96
+        },
+        "environment/physics/newton": {
+          "device_ms": 2447.9661,
+          "host_ms": 2.6059,
+          "calls": 96
+        },
+        "environment/physics": {
+          "device_ms": 2448.4554,
+          "host_ms": 4.7458,
+          "calls": 96
+        },
+        "environment/scene": {
+          "device_ms": 6.0715,
+          "host_ms": 15.0727,
+          "calls": 96
+        },
+        "environment/termination": {
+          "device_ms": 3.5369,
+          "host_ms": 12.6666,
+          "calls": 24
+        },
+        "environment/reward": {
+          "device_ms": 13.5344,
+          "host_ms": 34.25,
+          "calls": 24
+        },
+        "environment/record_post_step": {
+          "device_ms": 1.4807,
+          "host_ms": 3.6319,
+          "calls": 24
+        },
+        "environment/nonzero": {
+          "device_ms": 4.4044,
+          "host_ms": 2372.773,
+          "calls": 48
+        },
+        "environment/reset/item": {
+          "device_ms": 2.3645,
+          "host_ms": 2.3745,
+          "calls": 144
+        },
+        "environment/reset": {
+          "device_ms": 95.1946,
+          "host_ms": 95.2334,
+          "calls": 24
+        },
+        "environment/command/nonzero": {
+          "device_ms": 1.1229,
+          "host_ms": 1.0732,
+          "calls": 24
+        },
+        "environment/command": {
+          "device_ms": 12.1222,
+          "host_ms": 11.2393,
+          "calls": 24
+        },
+        "environment/observation/policy": {
+          "device_ms": 15.333,
+          "host_ms": 14.0087,
+          "calls": 24
+        },
+        "environment/observation/scan": {
+          "device_ms": 12.3392,
+          "host_ms": 8.1024,
+          "calls": 24
+        },
+        "environment/observation/velocity": {
+          "device_ms": 0.2387,
+          "host_ms": 1.0396,
+          "calls": 24
+        },
+        "environment/observation/priv": {
+          "device_ms": 1.1244,
+          "host_ms": 3.2598,
+          "calls": 24
+        },
+        "environment/observation/depth": {
+          "device_ms": 568.0831,
+          "host_ms": 471.2825,
+          "calls": 24
+        },
+        "environment/observation/frame_new": {
+          "device_ms": 0.1282,
+          "host_ms": 0.6568,
+          "calls": 24
+        },
+        "environment/observation/terrain_id": {
+          "device_ms": 0.2206,
+          "host_ms": 0.6363,
+          "calls": 24
+        },
+        "environment/observation": {
+          "device_ms": 598.0044,
+          "host_ms": 502.7341,
+          "calls": 24
+        },
+        "environment": {
+          "device_ms": 3217.2718,
+          "host_ms": 3129.0802,
+          "calls": 24
+        },
+        "process_env_step": {
+          "device_ms": 2.5591,
+          "host_ms": 6.5845,
+          "calls": 24
+        },
+        "act/fusion/vision": {
+          "device_ms": 85.2088,
+          "host_ms": 0.83,
+          "calls": 5
+        },
+        "act/fusion/motion": {
+          "device_ms": 0.3174,
+          "host_ms": 0.2253,
+          "calls": 5
+        },
+        "act/fusion/attention": {
+          "device_ms": 1.9087,
+          "host_ms": 1.3206,
+          "calls": 5
+        },
+        "act/fusion/gru": {
+          "device_ms": 10.0824,
+          "host_ms": 0.9261,
+          "calls": 5
+        },
+        "act/fusion": {
+          "device_ms": 102.2003,
+          "host_ms": 6.1114,
+          "calls": 5
+        },
+        "compute_returns/critic": {
+          "device_ms": 0.5531,
+          "host_ms": 0.1844,
+          "calls": 1
+        },
+        "compute_returns": {
+          "device_ms": 1.9714,
+          "host_ms": 1.7955,
+          "calls": 1
+        },
+        "update/ppo/sample": {
+          "device_ms": 10.5844,
+          "host_ms": 4.2151,
+          "calls": 21
+        },
+        "update/ppo/actor": {
+          "device_ms": 48.3035,
+          "host_ms": 52.602,
+          "calls": 20
+        },
+        "update/ppo/critic": {
+          "device_ms": 60.1148,
+          "host_ms": 2.7453,
+          "calls": 20
+        },
+        "update/ppo/backward": {
+          "device_ms": 136.1111,
+          "host_ms": 135.0944,
+          "calls": 20
+        },
+        "update/ppo/optim/item": {
+          "device_ms": 6.3459,
+          "host_ms": 0.4716,
+          "calls": 1080
+        },
+        "update/ppo/optim": {
+          "device_ms": 21.9943,
+          "host_ms": 20.9842,
+          "calls": 20
+        },
+        "update/ppo/item": {
+          "device_ms": 0.8738,
+          "host_ms": 1.8344,
+          "calls": 61
+        },
+        "update/ppo": {
+          "device_ms": 300.6156,
+          "host_ms": 300.5402,
+          "calls": 1
+        },
+        "update/estimator": {
+          "device_ms": 7.6206,
+          "host_ms": 1.8602,
+          "calls": 20
+        },
+        "update/backward": {
+          "device_ms": 42.5313,
+          "host_ms": 15.2722,
+          "calls": 40
+        },
+        "update/item": {
+          "device_ms": 1.4247,
+          "host_ms": 3.4926,
+          "calls": 85
+        },
+        "update/optim_estimator/item": {
+          "device_ms": 1.7093,
+          "host_ms": 0.1117,
+          "calls": 240
+        },
+        "update/optim_estimator": {
+          "device_ms": 8.113,
+          "host_ms": 7.4313,
+          "calls": 20
+        },
+        "update/history": {
+          "device_ms": 22.514,
+          "host_ms": 3.5777,
+          "calls": 20
+        },
+        "update/optim_history/item": {
+          "device_ms": 2.829,
+          "host_ms": 0.1364,
+          "calls": 320
+        },
+        "update/optim_history": {
+          "device_ms": 9.1273,
+          "host_ms": 8.0992,
+          "calls": 20
+        },
+        "update/_train_ae/ae": {
+          "device_ms": 328.1469,
+          "host_ms": 16.7698,
+          "calls": 40
+        },
+        "update/_train_ae/backward": {
+          "device_ms": 601.5547,
+          "host_ms": 27.1751,
+          "calls": 40
+        },
+        "update/_train_ae/item": {
+          "device_ms": 1.0869,
+          "host_ms": 881.7569,
+          "calls": 45
+        },
+        "update/_train_ae/optim_ae/item": {
+          "device_ms": 0.7078,
+          "host_ms": 0.0534,
+          "calls": 120
+        },
+        "update/_train_ae/optim_ae": {
+          "device_ms": 3.4068,
+          "host_ms": 3.3507,
+          "calls": 5
+        },
+        "update/_train_ae": {
+          "device_ms": 940.5,
+          "host_ms": 939.9845,
+          "calls": 5
+        },
+        "update/_train_fusion/fusion/vision": {
+          "device_ms": 267.9348,
+          "host_ms": 28.3325,
+          "calls": 256
+        },
+        "update/_train_fusion/fusion/motion": {
+          "device_ms": 6.4047,
+          "host_ms": 12.5453,
+          "calls": 256
+        },
+        "update/_train_fusion/fusion/attention": {
+          "device_ms": 15.3617,
+          "host_ms": 64.4942,
+          "calls": 256
+        },
+        "update/_train_fusion/fusion/gru": {
+          "device_ms": 39.0401,
+          "host_ms": 24.0957,
+          "calls": 256
+        },
+        "update/_train_fusion/fusion": {
+          "device_ms": 373.6204,
+          "host_ms": 256.7092,
+          "calls": 256
+        },
+        "update/_train_fusion/backward": {
+          "device_ms": 709.8746,
+          "host_ms": 350.827,
+          "calls": 32
+        },
+        "update/_train_fusion/item": {
+          "device_ms": 1.4224,
+          "host_ms": 2.9435,
+          "calls": 64
+        },
+        "update/_train_fusion/optim_fusion/item": {
+          "device_ms": 11.3553,
+          "host_ms": 0.7323,
+          "calls": 1856
+        },
+        "update/_train_fusion/optim_fusion": {
+          "device_ms": 37.7863,
+          "host_ms": 37.2508,
+          "calls": 32
+        },
+        "update/_train_fusion": {
+          "device_ms": 1168.2241,
+          "host_ms": 1167.6148,
+          "calls": 1
+        },
+        "update": {
+          "device_ms": 2523.4575,
+          "host_ms": 2522.3172,
+          "calls": 1
+        }
+      }
+    }
+  ],
+  "post_training_5_steps": {
+    "DeviceType.CPU:aten::to": {
+      "total_us": 6856.37,
+      "calls": 996
+    },
+    "DeviceType.CPU:aten::copy_": {
+      "total_us": 5886.52,
+      "calls": 818
+    },
+    "DeviceType.CPU:cudaMemcpyAsync": {
+      "total_us": 1345.285,
+      "calls": 227
+    },
+    "DeviceType.CUDA:Memcpy DtoD (Device -> Device)": {
+      "total_us": 1627.009,
+      "calls": 137
+    },
+    "DeviceType.CPU:cudaLaunchKernel": {
+      "total_us": 13582.661,
+      "calls": 4390
+    },
+    "DeviceType.CPU:aten::index": {
+      "total_us": 8434.781,
+      "calls": 494
+    },
+    "DeviceType.CPU:cudaGraphLaunch": {
+      "total_us": 3329.21,
+      "calls": 20
+    },
+    "DeviceType.CUDA:_create_find_mesh_triangle_overlaps_kernel__locals__narrow_phase_find_mesh_triangle_overlaps_kernel_bc2f4098_cuda_kernel_forward": {
+      "total_us": 76171.232,
+      "calls": 20
+    },
+    "DeviceType.CUDA:create_narrow_phase_kernels_gjk_mpr_split__locals__create_distance_kernel__locals__narrow_phase_gjk_kernel_b325dbd9_cuda_kernel_forward": {
+      "total_us": 3918.037,
+      "calls": 20
+    },
+    "DeviceType.CUDA:_clear_active_kernel_0c6dd194_cuda_kernel_forward": {
+      "total_us": 4509.967,
+      "calls": 20
+    },
+    "DeviceType.CUDA:mesh_triangle_contacts_to_reducer_kernel_c05749c9_cuda_kernel_forward": {
+      "total_us": 434195.872,
+      "calls": 20
+    },
+    "DeviceType.CPU:aten::_to_copy": {
+      "total_us": 6445.18,
+      "calls": 590
+    },
+    "DeviceType.CPU:aten::index_put_": {
+      "total_us": 4982.855,
+      "calls": 157
+    },
+    "DeviceType.CPU:aten::_index_put_impl_": {
+      "total_us": 4792.322,
+      "calls": 157
+    },
+    "DeviceType.CPU:aten::nonzero": {
+      "total_us": 635998.89,
+      "calls": 25
+    },
+    "DeviceType.CPU:cudaStreamSynchronize": {
+      "total_us": 636289.05,
+      "calls": 90
+    },
+    "DeviceType.CUDA:reduce_buffered_contacts_kernel_b322cd3a_cuda_kernel_forward": {
+      "total_us": 13034.301,
+      "calls": 20
+    },
+    "DeviceType.CUDA:create_export_reduced_contacts_kernel__locals__export_reduced_contacts_kernel_e7d7ac2d_cuda_kernel_forward": {
+      "total_us": 15948.055,
+      "calls": 20
+    },
+    "DeviceType.CUDA:convert_newton_contacts_to_mjwarp_kernel_03f0620e_cuda_kernel_forward": {
+      "total_us": 3295.734,
+      "calls": 40
+    },
+    "DeviceType.CUDA:_efc_contact_jac_dense__locals__kernel_ed614397_cuda_kernel_forward": {
+      "total_us": 5427.992,
+      "calls": 40
+    },
+    "DeviceType.CUDA:Memcpy DtoH (Device -> Pinned)": {
+      "total_us": 57.474,
+      "calls": 55
+    },
+    "DeviceType.CUDA:Memcpy HtoD (Pageable -> Device)": {
+      "total_us": 28.531,
+      "calls": 35
+    },
+    "DeviceType.CUDA:void at::native::(anonymous namespace)::CatArrayBatchedCopy<at::native::(anonymous namespace)::OpaqueType<4u>, unsigned int, 3, 64, 64>(at::native::(anonymous namespace)::OpaqueType<4u>*, at::native::(anonymous namespace)::CatArrInputTensorMetadata<at::native::(anonymous namespace)::OpaqueType<4u>, unsigned int, 64, 64>, at::native::(anonymous namespace)::TensorSizeStride<unsigned int, 4u>, int, unsigned int)": {
+      "total_us": 3250.734,
+      "calls": 31
+    },
+    "DeviceType.CUDA:ampere_sgemm_128x128_tn": {
+      "total_us": 10524.155,
+      "calls": 1
+    },
+    "DeviceType.CUDA:raycast_mesh_kernel_9ca5d8c7_cuda_kernel_forward": {
+      "total_us": 73016.741,
+      "calls": 1
+    },
+    "DeviceType.CUDA:void at::native::(anonymous namespace)::upsample_bicubic2d_out_frame<float, float>(int, float, float, bool, torch::headeronly::detail::GenericPackedTensorAccessor<torch::headeronly::detail::TensorAccessor<c10::ArrayRef<long>, float const, 3ul, torch::headeronly::DefaultPtrTraits, long>, at::detail::IndexBoundsCheck<4ul, long>, float const, 4ul, torch::headeronly::DefaultPtrTraits, long>, torch::headeronly::detail::GenericPackedTensorAccessor<torch::headeronly::detail::TensorAccessor<c10::ArrayRef<long>, float, 3ul, torch::headeronly::DefaultPtrTraits, long>, at::detail::IndexBoundsCheck<4ul, long>, float, 4ul, torch::headeronly::DefaultPtrTraits, long>)": {
+      "total_us": 16237.73,
+      "calls": 1
+    }
+  }
+}

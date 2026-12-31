@@ -1,10 +1,12 @@
 # TrustLoco 在 Isaac Lab 3.x 的复现方案
 
-2026-12-31 · 修订 2 评审稿 · [已确认范围](requirements.md) · [源码核对与检查记录](experiments.md) · [设计取舍](decisions.md)
+2026-12-31 · 修订 5 · 单网格与 Newton MJWarp · [已确认范围](requirements.md) · [源码核对与检查记录](experiments.md) · [设计取舍](decisions.md)
 
-**建议从 Go2-W 单一任务开始，在同一轮 PPO 中同时训练共享策略、教师编码器和学生分支。** 采用 Isaac Lab 的 `ManagerBasedRLEnv`，环境只提供一组本体时序观测，训练器从中拆出当前帧和历史窗口。训练时用已知掩码教会策略如何处理缺失深度。部署前另用干净轨迹建立视觉记忆库，再用遮挡数据标定全局拒绝阈值。只完成 PPO 训练还不能验证抗视觉退化能力。
+**Go2-W 从头训练，单帧 55 维，11 帧共 605 维，critic 825 维。** 在同一轮 PPO 中同时训练共享策略、教师编码器和学生分支。 采用 Isaac Lab 的 `ManagerBasedRLEnv`，环境只提供一组本体时序观测，训练器从中拆出当前帧和历史窗口。训练时用已知掩码教会策略如何处理缺失深度。部署前另用干净轨迹建立视觉记忆库，再用遮挡数据标定全局拒绝阈值。只完成 PPO 训练还不能验证抗视觉退化能力。
 
-配套文档位于同级工作树的 [rsl_rl 算法专项方案](../../../../rsl_rl/docs/issues/trustloco/technical-design.md)。跨仓链接以两个仓库同级检出为前提。已用 CPU 验证时序拼接与切片，见[实验记录 E04](experiments.md)。未运行仿真、训练或实机试验。论文数值是对照数据，后续验收建议尚待评审。
+配套文档位于同级工作树的 [rsl_rl 算法专项方案](../../../../rsl_rl/docs/issues/trustloco/technical-design.md)。跨仓链接以两个仓库同级检出为前提。工作树已实现修订 3，旧提交 `47e0dfc` 的短训练见 [E07](experiments.md)。修订 3 执行器和训练验证见 [E09–E10](experiments.md)，尚未完成论文规模的正式实验。
+
+**修订 5。** 默认 Newton MJWarp，保留 OVPhysX。训练地图恢复横向通道，以 0.075 m 为目标表面步长，沿断点建立垂直面。保留显式 DelayedPD。算法接口不变。见 §2.2、§2.5–2.7、§4.1 及[实验记录](experiments.md)。
 
 ## 1. 复现对象和边界
 
@@ -24,9 +26,8 @@
 
 - r3la 本地 `master@57251b0`。沿用 [任务发现入口](../../../src/r3la/tasks/__init__.py)、[注册约定](../../../src/r3la/tasks/velocity/config/Unitree/__init__.py) 和 [注册测试](../../../tests/test_registration.py)。现有 Unitree 任务是 Go2，M20 的动作数量相同也不能代替 Go2-W 的惯量、轮子和相机。保留现有 velocity 任务与独立蒸馏工作流。
 - rsl_rl 本地 `main@ed23648`。以 `rsl-rl-lib 6.1.0` 为目标。不能把作者仓库中的同名包放入 Python 搜索路径。详见 [本地 API 核对](../../../../rsl_rl/docs/issues/trustloco/experiments.md)。
-- [项目配置](../../../pyproject.toml) 使用 Python 3.12 和相邻的 `../IsaacLab`。本机检查的是 `/home/sevnce-mr/IsaacLab`，VERSION 为 3.1.0，提交 `618b1d3`。工作树父目录目前没有该相邻目录。实施时先在工作树父目录映射到经核对的 Isaac Lab 检出，保持相对路径可用，单独创建环境，不修改 Isaac Lab。
-- [锁文件](../../../uv.lock#L5389) 和本机 Isaac Lab 根 pyproject 都依赖 `rsl-rl-lib-extras==6.1.0.0`。建议在 r3la 专用 uv 环境排除该发行包，显式依赖本地可编辑的 `../rsl_rl`，重锁并检查解析结果。启动前打印解释器、两个包的 `__file__`、版本和提交，断言只装一个提供 `rsl_rl` 的发行包，验证 `resolve_callable`、wrapper、模型与任务自动发现。若 extras 专属入口导致导入失败，先定位依赖链，必要时用独立训练入口直接构造标准 runner 并延迟可选导入。禁止悄悄回退到 dev 分支或让两个包互相覆盖。
-- 首选 `physics=ovphysx`。参照本机 [速度任务公共配置](/home/sevnce-mr/IsaacLab/source/isaaclab_tasks/isaaclab_tasks/core/velocity/velocity_env_cfg.py#L379) 和 [Go2 注册](/home/sevnce-mr/IsaacLab/source/isaaclab_tasks/isaaclab_tasks/core/velocity/config/go2/__init__.py#L15) 组合管理器项。原版单类调用顺序需要显式对齐，当前没有必须自写 step 的功能。后端可用性、接触及子步一致性待实测。Newton 只作单独验证的备选。
+- [项目配置](../../../pyproject.toml) 使用 Python 3.12 和相邻的 `../IsaacLab`。本机检查的是 `/home/sevnce-mr/IsaacLab`，VERSION 为 3.1.0，提交 `618b1d3`。工作树父目录已映射该检出。独立环境排除 `rsl-rl-lib-extras`，使用同级 `../rsl_rl` 的可编辑安装。依赖与启动方式见[运行指南](runbook.md)。
+- 当前默认 `physics=newton_mjwarp`。参照本机 [速度任务公共配置](/home/sevnce-mr/IsaacLab/source/isaaclab_tasks/isaaclab_tasks/core/velocity/velocity_env_cfg.py#L379) 和 [Go2 注册](/home/sevnce-mr/IsaacLab/source/isaaclab_tasks/isaaclab_tasks/core/velocity/config/go2/__init__.py#L15) 组合管理器项。原版单类调用顺序需要显式对齐，当前没有必须自写 step 的功能。OVPhysX 上的子步和接触核对见 [E09](experiments.md)。需要 OVPhysX 对照时显式选择 `physics=ovphysx`。
 
 ### 1.2 两仓数据流
 
@@ -54,12 +55,12 @@ r3la 返回可由 RslRlVecEnvWrapper 包装为 TensorDict 的观测组。**只�
 
 | 键 | 形状与顺序 | 可见性 |
 |---|---|---|
-| `policy` | 627。11 帧 × 57，旧到新展平。每帧含机体系角速度 ×0.25 的 3 维、roll/pitch 2 维、航向误差 1 维、前向指令 1 维、预留 2 维、关节偏差 16 维、关节速度 ×0.05 的 16 维、上一原始动作 16 维 | 训练器从最后一帧取当前量，前 10 帧给 Hist，前 10 帧中的末 5 帧给 TCF。轮关节位置误差恒零 |
+| `policy` | 605。11 帧 × 55，旧到新展平。每帧字段按 §1.4 排列 | 训练器从最后一帧取当前量，前 10 帧给 Hist，前 10 帧中的末 5 帧给 TCF。轮关节位置误差恒零 |
 | `scan` | 176。航向对齐的 16×11 高程差 | 教师、critic、蒸馏目标 |
 | `velocity` | 3。机体系真实线速度 ×2 | 仅 critic 和速度估计监督 |
 | `priv` | 41。质量增量及质心偏移 4、摩擦 1、两组增益相对变化 16+16、滤波接触减 0.5 的 4 维 | 教师上下文和 critic |
 | `depth`、`frame_new` | 55×85 和布尔标志 [1]。非新帧保留最近值，标志决定是否消费 | 学生及独立 AE，不进标准 PPO 存储 |
-| `terrain_id` | 整数 [1]，仅训练掩码课程识别 gap | 不进入网络或部署接口 |
+| `terrain_id` | 整数 [1]，供训练掩码识别 gap 和按类统计 | 不进入网络或部署接口 |
 
 ### 1.3 时间顺序与 critic 输入
 
@@ -74,16 +75,32 @@ concatenate_terms = True
 concatenate_dim = -1
 ```
 
-按 [上游观测](https://github.com/ShengqianChen/TrustLoco/blob/4577e8b0b90489a41b6d6d53b88e67a1334ce349/legged_gym/envs/go2w/go2w.py#L958-L1022)，当前帧先与旧历史拼接，之后才写入历史。为对齐这一时序，建议以 11 帧为主实验。rsl_rl 将 `policy` 整形为 [N,11,57]，当前为 `frames[:, -1]`，历史为 `frames[:, :-1]`。已有最后一帧，无需环境重复输出或维护第二个历史缓存。切片在调用 PPO 前完成，末步价值计算和部署沿用同一取法。
+按 [上游观测](https://github.com/ShengqianChen/TrustLoco/blob/4577e8b0b90489a41b6d6d53b88e67a1334ce349/legged_gym/envs/go2w/go2w.py#L958-L1022)，当前帧先与旧历史拼接，之后才写入历史。为对齐这一时序，取包含当前帧的 11 帧。rsl_rl 将 `policy` 整形为 [N,11,55]，当前为 `frames[:, -1]`，历史为 `frames[:, :-1]`。已有最后一帧，无需环境重复输出或维护第二个历史缓存。TrustLocoPPO 在调用基础 PPO 前切片，末步价值计算和部署沿用同一取法。
 
-| 输入约定 | 当前 / Hist / TCF | critic 组装 |
+| 口径 | 本体窗口 | critic 拼接顺序 |
 |---|---|---|
-| 主实验，对齐源码时间窗 | t / t−10…t−1 / t−5…t−1 | 当前 57 + 扫描 176 + 真实线速度 3 + 环境参数 41 + 旧历史 570 = **847** |
-| 对照，按论文历史定义并去重 | t / t−9…t / t−4…t | 整段本体 570 + 扫描 176 + 真实线速度 3 + 环境参数 41 = **790** |
+| 上游及已提交的修订 2，仅作来源对照 | 11×57。上游有两个地形标志，本地填零 | 57 + 176 + 3 + 41 + 570 = 847 |
+| 修订 3–5，训练输入 | 11×55。Hist 取 t−10…t−1，TCF 取 t−5…t−1 | 当前 55 + 扫描 176 + 线速度 3 + 环境 41 + 旧历史 550 = **825** |
 
-[论文式 3](https://arxiv.org/pdf/2612.23745#page=3) 给出符号结构，未规定总宽度。790 是本项目保留源码特权字段并去重的建议。847 可由 [环境配置](https://github.com/ShengqianChen/TrustLoco/blob/4577e8b0b90489a41b6d6d53b88e67a1334ce349/legged_gym/envs/go2w/go2w_config.py#L14-L30)、[runner 传参](https://github.com/ShengqianChen/TrustLoco/blob/4577e8b0b90489a41b6d6d53b88e67a1334ce349/rsl_rl/runners/on_policy_runner.py#L63-L69) 和 [critic 首层](https://github.com/ShengqianChen/TrustLoco/blob/4577e8b0b90489a41b6d6d53b88e67a1334ce349/rsl_rl/modules/actor_critic.py#L263-L274) 直接核对。两条路径均保留 actor 的 57+32+3+20=112 维输入。式 2 未单列线速度估计，源码另以当前本体估计三轴实际速度。指令只表示目标速度，无法代替打滑等情况下的实际运动。两种角色均用估计值，真值只给 critic 和监督。各组沿用原尺度，低维实数裁至 ±100，不再在线归一化。
+[论文式 3](https://arxiv.org/pdf/2612.23745#page=3) 给出符号结构，未规定总宽度。上游 847 可由 [环境配置](https://github.com/ShengqianChen/TrustLoco/blob/4577e8b0b90489a41b6d6d53b88e67a1334ce349/legged_gym/envs/go2w/go2w_config.py#L14-L30)、[runner 传参](https://github.com/ShengqianChen/TrustLoco/blob/4577e8b0b90489a41b6d6d53b88e67a1334ce349/rsl_rl/runners/on_policy_runner.py#L63-L69) 和 [critic 首层](https://github.com/ShengqianChen/TrustLoco/blob/4577e8b0b90489a41b6d6d53b88e67a1334ce349/rsl_rl/modules/actor_critic.py#L263-L274) 直接核对。删除每帧两个常量共减少 22 维，旧历史仍有完整十帧。共享 actor 输入为 55+32+3+20=110 维。式 2 未单列线速度估计，源码另以当前本体估计三轴实际速度。指令只表示目标速度，无法代替打滑等情况下的实际运动。两种角色均用估计值，真值只给 critic 和监督。不启用在线归一化。
 
-**重置与泄露检查。** 本机管理器会用首个样本回填整段历史。上游将历史清零，在输出后以 `episode_length_buf <= 1` 决定是否重复写入当帧。主实验暂用管理器回填，单独报告回合起始差异，不能宣称重置逐帧等价。若要严格回放源码，需按回合步号校正起始窗口，不能只改历史长度。上游本体第 8、9 个量是地形真值标志，主实验从训练起置零，另作开启标志的仿真对照。航向误差由可提供的目标航向与机体航向计算，不暴露隐藏障碍坐标。窗口、标志和填充策略写入配置，训练与评估使用相同设置。
+**重置与泄露检查。** 本机管理器会用首个样本回填整段历史。上游将历史清零，在输出后以 `episode_length_buf <= 1` 决定是否重复写入当帧。主实验暂用管理器回填，单独报告回合起始差异，不能宣称重置逐帧等价。若要严格回放源码，需按回合步号校正起始窗口，不能只改历史长度。上游本体第 8、9 个量是非平地和平地的真值指示，修订 2 将二者置零。修订 3 的 [PolicyCfg](../../../src/r3la/tasks/trustloco/trustloco_env_cfg.py) 直接删除两列，不保留开关或补零分支。独立的 `terrain_id`、视觉可信位、`frame_new` 和 41 维特权量均保留。航向误差不暴露隐藏障碍坐标。训练、回放和部署使用同一字段顺序及首帧填充规则。
+
+### 1.4 原生观测项与列顺序
+
+下表按 Python 左闭右开区间标列。采用 [Isaac Lab 观测项](/home/sevnce-mr/IsaacLab/source/isaaclab/isaaclab/envs/mdp/observations.py) 和 [ObservationManager](/home/sevnce-mr/IsaacLab/source/isaaclab/isaaclab/managers/observation_manager.py#L425-L465)。本体各项与速度标签先裁到 ±100，再乘表中系数。深度、扫描和特权量仍按各自定义处理。
+
+| 单帧列 | 内容 | 项与缩放 |
+|---|---|---|
+| 0:3 | 机体系角速度 | `mdp.base_ang_vel` ×0.25 |
+| 3:5 | roll、pitch | 保留四元数转欧拉角的两列，沿用原角度约定 |
+| 5:7 | 航向误差、前向指令 | `mdp.generated_commands(command_name="course")`。`Course.command` 输出先误差后速度，与策略顺序一致 |
+| 7:23 | 关节相对默认位置 | `mdp.joint_pos_rel`，按 §2.1 的顺序用 12 个 1、4 个 0 作为 scale。轮角是周期累计量，保持原有屏蔽 |
+| 23:39 | 关节速度 | `mdp.joint_vel` ×0.05 |
+| 39:55 | 产生当前状态的上一动作 | `mdp.last_action` 读取全量 `action_manager.action`。不用再早一步的 `prev_action`，也不读取延迟后的目标 |
+| 独立 velocity | 机体系实际线速度 | `mdp.base_lin_vel` ×2，仅用于监督和估值 |
+
+例如关节速度输入 120 时，新值为 5，旧值为 6。接受这种边界差异，不调整裁剪阈值补偿。观测裁剪只影响策略输入，PPO 保存采样原值及其对数概率。
 
 ## 2. Go2-W 仿真与控制
 
@@ -91,21 +108,33 @@ concatenate_dim = -1
 
 使用 [含相机组件的 Go2-W URDF](https://github.com/ShengqianChen/TrustLoco/blob/4577e8b0b90489a41b6d6d53b88e67a1334ce349/legged_gym/resources/robots/go2w_30_unitree/urdf/go2w.urdf)，记录转换器、源文件摘要、固定关节合并策略、轮惯量及碰撞体。按 [上游声明](https://github.com/ShengqianChen/TrustLoco/blob/4577e8b0b90489a41b6d6d53b88e67a1334ce349/NOTICE.md) 保留模型来源与对应许可。作者新增代码的 [许可](https://github.com/ShengqianChen/TrustLoco/blob/4577e8b0b90489a41b6d6d53b88e67a1334ce349/LICENSE) 标明 CC BY-NC 4.0。计划按算法和接口独立实现，引用或移入任何代码及资产前分别核对来源和适用条件。
 
-- 按 FL、FR、RL、RR 各自 hip、thigh、calf、foot 建立 16 个关节名到仿真索引的双向映射，用单轴脉冲验证正方向与轮转向。原版 16 维动作不重排，接触特征另按原足端顺序做 `[1,0,3,2]` 置换。须先核对导入后的足端名。姿态按 XYZW，使用 Isaac Lab 支持的索引写接口，避免对 ProxyArray 切片赋值。
-- [配置](https://github.com/ShengqianChen/TrustLoco/blob/4577e8b0b90489a41b6d6d53b88e67a1334ce349/legged_gym/envs/go2w/go2w_config.py#L101-L156) 和 [力矩实现](https://github.com/ShengqianChen/TrustLoco/blob/4577e8b0b90489a41b6d6d53b88e67a1334ce349/legged_gym/envs/go2w/go2w.py#L1306-L1346) 给出物理步 5 ms，每动作 4 个子步。腿初值为 (0, 0.8, −1.5) rad，轮初值零。`ActionTerm.process_actions` 留存原始动作后裁至 ±20，wrapper 不重复裁剪。`ActionTerm.apply_actions` 每子步重算下式并按 URDF 限幅，关闭重复的隐式驱动。轮附加 armature 为 0.001。
+**修订 3 控制基线。** 用两个原生动作项写不同目标，再由同一个显式延迟 PD 执行器组计算 16 轴力矩。这样保留腿轮共用的随机延迟。若划成两组执行器，它们会各自采样，腿轮之间会引入额外的相对时延。Go2-W 的顺序由机器人配置提供，动作项与 [SceneEntityCfg](/home/sevnce-mr/IsaacLab/source/isaaclab/isaaclab/managers/scene_entity_cfg.py#L194-L203) 均显式设置 `preserve_order=True`，不依赖 URDF 导入顺序。
+
+| 动作列 | 关节与顺序 | [原生动作项](/home/sevnce-mr/IsaacLab/source/isaaclab/isaaclab/envs/mdp/actions/joint_actions.py#L169-L213) | 目标和限幅 |
+|---|---|---|---|
+| 0:12 | FL、FR、RL、RR，每腿 hip、thigh、calf | `JointPositionActionCfg`，scale 0.25，使用默认位置偏置 | 每轴 `q0 + 0.25a`，裁至 `[q0−5, q0+5]` rad |
+| 12:16 | FL、FR、RL、RR 的 foot | `JointVelocityActionCfg`，scale 10，零偏置 | `10a`，裁至 ±200 rad/s |
+
+[原生动作处理](/home/sevnce-mr/IsaacLab/source/isaaclab/isaaclab/envs/mdp/actions/joint_actions.py#L169-L177) 先缩放加偏置再限幅。按关节名配置上述目标区间，等价于原动作裁至 ±20 后映射。wrapper 不额外限幅。关节观测、增益标签和部署驱动共用该顺序，训练器无需置换。四足接触另按足名解析后做 `[1,0,3,2]` 置换。动作重排不改变控制自由度，但新旧模型不能互换，训练结果仍需实测。
+
+[配置](https://github.com/ShengqianChen/TrustLoco/blob/4577e8b0b90489a41b6d6d53b88e67a1334ce349/legged_gym/envs/go2w/go2w_config.py#L101-L156) 和 [力矩实现](https://github.com/ShengqianChen/TrustLoco/blob/4577e8b0b90489a41b6d6d53b88e67a1334ce349/legged_gym/envs/go2w/go2w.py#L1306-L1346) 给出物理步 5 ms，每动作 4 个子步。腿初值为 (0, 0.8, −1.5) rad，轮初值零。在本机 3.1 版本，设置 `sim.use_newton_actuators=False` 保证 Isaac Lab 直接执行显式模型并提供增益和力矩张量。这条执行路径已有弃用提示，升级前需复测。Go2-W 任务覆盖资产默认的零增益隐式组，改用 [DelayedPDActuatorCfg](/home/sevnce-mr/IsaacLab/source/isaaclab/isaaclab/actuators/actuator_pd_cfg.py#L83-L92)。按关节名配置腿刚度/阻尼 40/1、轮 0/0.5，轮 armature 0.001。腿速度目标和全轴前馈力矩保持零，轮位置因零刚度不参与。下式中 a 为经限幅与延迟后对应的动作，执行器按 [URDF 力矩上限](asset-inventory.md) 饱和。显式模型的 `actuator_effort_limit` 和求解器 `joint_effort_limit` 分开核验，不叠加隐式驱动。
 
 $$
 \tau_{\rm leg}=40 k_p(q_0+0.25a-q)-k_d\dot q,\qquad
 \tau_{\rm wheel}=0.5 k_d(10a-\dot q).
 $$
 
-- [域随机化](https://github.com/ShengqianChen/TrustLoco/blob/4577e8b0b90489a41b6d6d53b88e67a1334ce349/legged_gym/envs/base/legged_robot_config.py#L298-L318) 包括摩擦 0.125–1.5、附加质量 0–3 kg、质心各轴 ±0.05 m、两组增益系数 0.8–1.2，每 12 s 扰动水平速度至 ±0.5 m/s 范围。初始基座高 0.5 m 加地形原点，初始关节位置乘 0.75–1.25，关节速度清零。保持机体参数与特权标签一致。[入口](https://github.com/ShengqianChen/TrustLoco/blob/4577e8b0b90489a41b6d6d53b88e67a1334ce349/trustloco/config.py#L15-L19) 关闭 action_delay，但 [子步延迟](https://github.com/ShengqianChen/TrustLoco/blob/4577e8b0b90489a41b6d6d53b88e67a1334ce349/legged_gym/envs/go2w/go2w.py#L155-L212) 仍开启，每环境每控制步随机前 0–4 个子步使用上一裁剪动作。
+- [域随机化](https://github.com/ShengqianChen/TrustLoco/blob/4577e8b0b90489a41b6d6d53b88e67a1334ce349/legged_gym/envs/base/legged_robot_config.py#L298-L318) 包括摩擦 0.125–1.5、附加质量 0–3 kg、质心各轴 ±0.05 m、两组增益系数 0.8–1.2，当前任务每 12 s 按原生推扰事件叠加 ±0.5 m/s 范围的水平速度增量。初始基座高 0.5 m 加地形原点，初始关节位置乘 0.75–1.25，关节速度清零。保持机体参数与特权标签一致。[入口](https://github.com/ShengqianChen/TrustLoco/blob/4577e8b0b90489a41b6d6d53b88e67a1334ce349/trustloco/config.py#L15-L19) 关闭 action_delay，但 [子步延迟](https://github.com/ShengqianChen/TrustLoco/blob/4577e8b0b90489a41b6d6d53b88e67a1334ce349/legged_gym/envs/go2w/go2w.py#L155-L212) 仍开启，每环境每控制步随机前 0–4 个子步使用上一裁剪动作。**修订 3–5 保留原生延迟基线。** [执行器重置](/home/sevnce-mr/IsaacLab/source/isaaclab/isaaclab/actuators/actuator_pd.py#L50-L83) 为每行均匀抽取 0–4 个物理步（0–20 ms），回合内固定，下一次仅重抽重置行。[DelayBuffer](/home/sevnce-mr/IsaacLab/source/isaaclab/isaaclab/utils/buffers/delay_buffer.py) 在历史不足时使用最早可用目标，首条指令可立即生效。取消旧的逐控制步抽样和初始零动作等待。
 - 采用 [原版深度几何](https://github.com/ShengqianChen/TrustLoco/blob/4577e8b0b90489a41b6d6d53b88e67a1334ce349/legged_gym/utils/warp_depth.py#L20-L69)。在碰撞地形的同一三角网上用 Warp 投射，局部相机 (0.31, 0, 0.09) m，位置在半径 2 mm 球内扰动，俯角 8°–12°，水平视场 87°。每 5 个控制步生成一次 106×60 深度，取射程乘光轴余弦，未命中填远端。按 [预处理](https://github.com/ShengqianChen/TrustLoco/blob/4577e8b0b90489a41b6d6d53b88e67a1334ce349/legged_gym/envs/go2w/go2w.py#L493-L513) 去底部两行、裁至 0–2 m、双三次插值至宽 85 高 55，正深度除以 2 再减 0.5。双三次可轻微越界，−1 专用于拒绝区。用正对墙的中心和边缘像素排查射程误当轴向深度。
 - [扫描](https://github.com/ShengqianChen/TrustLoco/blob/4577e8b0b90489a41b6d6d53b88e67a1334ce349/legged_gym/envs/go2w/go2w.py#L2609-L2649) 横纵步长 0.15 m，x 从 −0.45 到 1.80 m，y 从 −0.75 到 0.75 m。查高度网格当前、右邻及上邻三点最小值，输出 `clip(base_z − 0.3 − height, −1, 1)`。critic 每控制步读当前几何，教师地形潜变量与深度同步刷新。
 
 ### 2.2 地形、指令与重置
 
-依据 [地形生成](https://github.com/ShengqianChen/TrustLoco/blob/4577e8b0b90489a41b6d6d53b88e67a1334ce349/legged_gym/utils/terrain.py#L472-L529)、[环境配置](https://github.com/ShengqianChen/TrustLoco/blob/4577e8b0b90489a41b6d6d53b88e67a1334ce349/legged_gym/envs/go2w/go2w_config.py#L250-L345) 及 [课程更新](https://github.com/ShengqianChen/TrustLoco/blob/4577e8b0b90489a41b6d6d53b88e67a1334ce349/legged_gym/envs/go2w/go2w.py#L1651-L1703)。训练地图为 10 行 × 40 列，单块 18×4 m，边界 5 m，水平/垂直分辨率 0.05/0.005 m，叠加原版粗糙度。列按类型分层分配，初始等级 0–5，难度 $d=i/9$。每块输出碰撞网格、采样高度、边缘掩码、起点、航点及有效数量。
+依据 [地形生成](https://github.com/ShengqianChen/TrustLoco/blob/4577e8b0b90489a41b6d6d53b88e67a1334ce349/legged_gym/utils/terrain.py#L472-L529)、[环境配置](https://github.com/ShengqianChen/TrustLoco/blob/4577e8b0b90489a41b6d6d53b88e67a1334ce349/legged_gym/envs/go2w/go2w_config.py#L250-L345) 及 [课程更新](https://github.com/ShengqianChen/TrustLoco/blob/4577e8b0b90489a41b6d6d53b88e67a1334ce349/legged_gym/envs/go2w/go2w.py#L1651-L1703)。训练地图为 10 行 × 40 列，单块 18×4 m，边界 5 m，障碍定位间距 0.05 m，高程量化 0.005 m。初始等级 0–5，难度 $d=i/9$。沿用本仓纵向轮廓和航点顺序，恢复官方横向几何。随机纵向间距及采样序列与官方版本仍有差异。
+
+[地图生成器](../../../src/r3la/tasks/trustloco/mdp/terrain.py) 先构造二维标称高程，沿 x 和 y 的所有断点切分。各段按长度除以 0.075 m 取整且至少一格。由 0.075 m 粗噪声经 5 cm 参考场插值至实际顶点，幅值从 0.02–0.06 m 抽取，外缘顶点归零。相同位置和高程共用角点，不同高程用同一噪声并以垂直面相连。每块仅生成表层与有高差的立面，平面边框补齐外围。全图一次导入，碰撞与相机使用相同的顶点和面。扫描表通过从上方射线采样构建，保留三邻点取低规则。边缘标记取无噪声的双向断点两侧，避免把粗糙起伏当作障碍。
+
+训练高台半宽 0.7–0.9 m。窄桥半宽 0.5–0.7 m，侧坑与横沟使用同一沟底。楼梯半宽 1.1–1.4 m，各梯段横移 ±0.10 m 以内，航点取同一偏移，中间平台居中。宽度和偏移按 5 cm 格取整。渐进评测保留十个障碍与居中航点，不引入横向随机转向。
 
 | 类型和占比 | 训练几何与指令 |
 |---|---|
@@ -118,14 +147,35 @@ $$
 
 [终止](https://github.com/ShengqianChen/TrustLoco/blob/4577e8b0b90489a41b6d6d53b88e67a1334ce349/legged_gym/envs/go2w/go2w.py#L812-L846) 分开记录基座接触力超过 1 N、绝对 roll 或 pitch 超过 1.5 rad、世界高度低于 −0.25 m、时间到、赛道成功。训练沿用原版将成功与时限归入截断，失败归入终止，同时发生优先失败。原版时长判断为步数严格大于 20 s 对应的 1000 步，边界测 999/1000/1001。`is_finite_horizon=False` 让 wrapper 给出 `time_outs`，回报沿用 PPO 的当前价值补偿。评测在重置前单独保存成功、越界和位移，超时未完成算失败。
 
-### 2.3 管理器执行顺序
+### 2.3 Command 拆分与管理器执行顺序
 
 依据本机 [环境步进](/home/sevnce-mr/IsaacLab/source/isaaclab/isaaclab/envs/manager_based_rl_env.py#L209-L274) 与 [按行重置](/home/sevnce-mr/IsaacLab/source/isaaclab/isaaclab/envs/manager_based_rl_env.py#L370-L408)。每一步按以下顺序组织，优先保留框架默认循环。
 
-1. **动作与物理。** [ActionTerm](/home/sevnce-mr/IsaacLab/source/isaaclab/isaaclab/managers/action_manager.py#L32-L51) 每控制步保存新旧动作并抽取一次延迟，每物理子步按本步子步序号选择动作并重算力矩。首次验证禁用该项的图捕获，记录实际执行次数，检查后端接管 decimation 时仍有四次有效控制。接触传感器绑定真实足端、基座和受罚部位。
-2. **终止与奖励。** 航点状态由自定义 CommandTerm 持有。成功终止项读取物理步后的位姿，调用按 `common_step_counter` 去重的进度更新，计算到点、计时、当前目标和最大进度。奖励与课程复用同一结果，碰撞和超时等独立判据不依赖各项内部顺序。这样避免等到命令管理器更新才发现越线。奖励以本步执行时的速度指令为准，与上游在奖励前重采样的边界差异需专测。
-3. **重置。** 重置前保留结果、位置和退出原因。课程项读取旧回合进度并更新地形原点，reset 事件按索引写入机器人状态和相机偏移。各管理器仅清空结束行，重建该行航点、动作、接触、航向与历史。startup 事件负责机体和摩擦随机化，interval 事件负责推扰。禁止在 reset 中额外推进全批物理。
-4. **命令、传感器与观测。** 命令项为下一控制步重采样及更新航向，不再次累计进度。深度项和新帧标志共用一个视觉时钟，首次全局重置生成首帧，其后每 5 步刷新，重复读取保持不变。局部重置清除旧深度，若未到新帧，算法清空该行潜变量并累计 done 到下次 GRU。历史只由管理器 `compute(update_history=True)` 追加，普通读取不改变历史。
+**[Course](../../../src/r3la/tasks/trustloco/mdp/commands.py) 保留指令与航点状态。** 仅靠通用速度命令配置无法表达按航点导航、平台边缘最低速度保护和渐进赛道。只将与生成指令直接相关的状态留在 Course，其他数据由产生它的模块持有。
+
+| 职责 | 归属与接口 | 时序和约束 |
+|---|---|---|
+| `kind`、航点表、边缘和高度查询 | `terrain.py` 的 ParkourImporter 提供按当前行列查询的函数。目标向量由 Course 根据当前航点索引计算 | 地形升级后按新行列读取。观测与奖励直接读场景，不缓存旧地形编号 |
+| `requested/speed/flat_yaw/error`、方向、重采样、边界回转和平台限速 | `commands.py` 保留平地和航点两种指令逻辑，输出 `[error, speed]` | 保留 2 s、6 s、每 5 步更新误差和评测固定速度。奖励用实时航向误差，策略用采样保持值 |
+| `goal/hits`、到点、过线 | Course 保留航点索引及累计命中，提供本步推进方法。由 `terminations.py` 的成功项在物理后调用，返回本步是否完成 | 按 `common_step_counter` 缓存本步结果，重复读取不重复加 hits。最后一点、普通点和渐进过线分别处理。重置行清空旧结果，不重新推进全批 |
+| 失败、成功截断、超时 | `terminations.py` 组合基座接触、倾斜、高度、越界和赛道完成，复用 `mdp.root_height_below_minimum` 判断高度 | 失败优先。成功和超时屏蔽失败行，最终状态从 TerminationManager 读，移除重复的 `end_success` |
+| 最大进度与升降级 | `curriculum.py` 在重置前用旧原点、当前位置和本步指令决定升降级。最大进度由每步更新的记录项持有 | 不能只采回合末位置。训练时记录前进后退的峰值，课程消费后按行归零，禁用课程不影响成功判定 |
+| `forces/feet/base/penalized/foot_links/contact` | 场景 ContactSensor 提供总力，按 Go2-W 配置分别解析传感器和刚体索引。奖励、终止、priv 复用无状态接触查询 | 碰撞取当前总力。滤波接触在两个控制步端点分别比较 2 N 再取或，细节见下文 |
+| 相机及外参 | `depth.py` 将 DepthCamera 包为有状态的观测项，在该项的 `reset(env_ids)` 更新外参和清缓存。相机配置由 Go2-W 注入 | 与 `frame_new` 共用全局步号。保留 Warp 投射、轴向深度与裁剪插值。独立的扫描、地形编号直接查询 terrain |
+| `end_pos/exit_counts` 和轨迹 | `recorders.py` 中的 [RecorderTerm](/home/sevnce-mr/IsaacLab/source/isaaclab/isaaclab/managers/recorder_manager.py#L358-L402) 在 `record_post_step` 复制位置和聚合终止项。train 读取并清本轮计数，evaluate 读取本步快照和终止原因 | 训练保留峰值和计数，评测保留重置前坐标，避免读到下一回合起点。日志不依赖启用课程，逐项计数可同时命中 |
+
+**每步的执行顺序**
+
+1. ActionManager 处理动作，四个物理子步更新执行器和接触。终止判断在最后一个子步之后执行。若把航点推进放到 `_update_command()`，终止和奖励会漏掉当步过线。成功项推进一次，随后奖励读推进后的目标与尚未重采样的速度。
+2. 奖励后、自动重置前记录位置、最大进度、退出项。使用 `DatasetExportMode.EXPORT_NONE`，记录项仅维护所需张量并返回 `(None, None)`，沿用脚本的轨迹输出。初始化时跳过零长度回合。课程读取峰值后，记录项的 reset 只清峰值，保留末位置至下一步、保留计数至训练回调。框架默认的 [Episode_Termination 均值](/home/sevnce-mr/IsaacLab/source/isaaclab/isaaclab/managers/termination_manager.py#L129-L150) 不能直接替代每轮次数。
+3. 课程先更新原点，场景和 reset 事件复位选中行，随后各管理器清理本行历史与状态。命令管理器生成下一步指令，执行 interval 推扰，最后仅由 `compute(update_history=True)` 追加历史。深度每五步刷新，非新帧重置行保持空值，GRU 和保持值按 done 清理。初次维度探测不得消耗正式首帧。
+4. [接触传感器](/home/sevnce-mr/IsaacLab/source/isaaclab/isaaclab/sensors/contact_sensor/base_contact_sensor.py#L66-L77) 有历史时会刷新到期样本。[OVPhysX 历史](/home/sevnce-mr/IsaacLab/source/isaaclab_ov/isaaclab_ov/sensors/contact_sensor/kernels.py#L302-L308) 的索引 0 为最新。历史长度设为 `decimation + 1`，在每 5 ms 实际采样一次时读 `net_forces_w_history` 的 0 和 4。不能用相邻子步或窗口最大值替代。已在 CPU OVPhysX 环境核对两个端点。若后端合并子步，需复查这一假设。不得依赖成功项的副作用。
+
+**移除 HybridDrive 后的状态归属**
+
+- [启动事件](../../../src/r3la/tasks/trustloco/mdp/events.py) 持有质量、质心、摩擦和增益标签，按动作顺序输出 5+16+16 维，priv 再拼四足接触。初始化形状探测早于 startup，先分配缓冲，启动时一次写入，普通回合重置保留。原生 [randomize_actuator_gains](/home/sevnce-mr/IsaacLab/source/isaaclab/isaaclab/envs/mdp/events.py#L664-L743) 支持显式 PD，但轮刚度基值为零，无法从结果反推采样因子。事件统一抽取并保存两组 16 维系数，再写入同一执行器的增益，避免二次随机化和除零，轮刚度始终为零。
+- 腿轮加速度及力矩变化由有状态奖励项保持上一个控制步末值，按行重置，首次速度取重置后状态，首次力矩基准为零。已核对 `actuators.applied_effort` 与限幅后输出，力矩平方项复用 `mdp.joint_torques_l2`。0.98 软力矩越限仍按额定值计算。奖励继续按 20 ms 差分，动作变化读取 ActionManager 的两次原始输入。
+- 这次拆分沿用当前平地和普通航点完成规则。上游与现实现的平地成功条件、边界裕量、命中计时顺序以及动作变化是否先裁剪，仍是独立差异，不能由本次动作和观测调整推定已对齐。
 
 ### 2.4 奖励对齐
 
@@ -140,6 +190,62 @@ $$
 | 力矩、速度、位置越限 | −0.7、−0.7、−3，软限系数 0.98，速度单轴超额上限 1 |
 | 髋偏移、腿姿偏差 | −0.31、−0.04，轮位置不计入腿姿 |
 | 绊倒、踩边 | −1、−0.5。水平力大于竖向绝对值 4 倍视为绊倒，平台、沟壑免此项。踩边只计等级 >3 且非平台、非楼梯，足接触用本步或上步超过 2 N |
+
+### 2.5 物理后端与接触参数
+
+[PhysicsCfg](../../../src/r3la/tasks/trustloco/trustloco_env_cfg.py) 和[统一入口](../../../scripts/trustloco/common.py) 默认使用 Newton MJWarp。训练、采集和评估均可传 `--physics ovphysx`，后端不可用时报告错误。任务 ID 不变。
+
+以 [Isaac Lab Velocity 预设](/home/sevnce-mr/IsaacLab/source/isaaclab_tasks/isaaclab_tasks/core/velocity/velocity_env_cfg.py#L58) 为起点。Newton 负责非凸碰撞，MJWarp 负责求解，`use_mujoco_contacts=False`，`implicitfast`、pyramidal、impratio 1、njmax 1000、nconmax 300、max_triangle_pairs 2500000。5 ms 外层物理步内积分两次，显式执行器每 5 ms 更新一次，策略仍为 50 Hz。两个积分子步共享该次控制量。不能把 PhysX 的迭代数、补丁容量或材质合成模式照搬到 Newton。多物理 URDF 复用同一源，核对 17 刚体、16 轴、四个圆柱轮、轴方向、惯量和自碰撞过滤。
+
+| 边界 | 处理与核对 |
+|---|---|
+| 刚体选择 | [Go2-W 配置](../../../src/r3la/tasks/trustloco/config/Unitree/Go2W/parkour_env_cfg.py#L19) 兼容扁平和嵌套路径。Newton 的标签从 Robot/Geometry/base 逐级展开，统一用 `{ENV_REGEX_NS}/Robot/.*` 匹配。两端按名称核对唯一基座、八个 thigh/calf 和四轮，不按后端编号绑定。保留 5 帧总力历史，检查索引 0、4 及局部重置。 |
+| 摩擦与标签 | [域事件](../../../src/r3la/tasks/trustloco/mdp/events.py#L27) 每环境只抽一个 μ∈[0.125,1.5]。OVPhysX 保留乘法与地面 1。Newton 通过 [形状绑定](/home/sevnce-mr/IsaacLab/source/isaaclab_newton/isaaclab_newton/envs/mdp/events.py#L62) 广播到机器人全部形状，通知 `SHAPE_PROPERTIES`。原生逐形状采样无法直接保留单标签语义。 |
+| 地面材料 | 本机 Newton 的 [接触核](../../../.venv/lib/python3.12/site-packages/newton/_src/solvers/mujoco/kernels.py#L151) 在同优先级下取较大值。Newton 地面取 0.05，低于采样下限。只改地面材质。启动后核对求解器中地面和机器人各形状的摩擦参数。 |
+
+| 奖励与终止 | 初始保留基座 1 N、腿碰撞 0.1 N、轮接触 2 N。比较静止支撑、侧滑、落地、台阶和跌倒时各轴力、接触占空比、stumble、edge、误终止和穿透。质量、质心、增益与标签对齐，核对控制步差分及重置时序。 |
+
+### 2.6 关节速度与执行器选择
+
+**保留同一组 DelayedPD 作为对照和迁移起点。原生 DCMotor 不能提供速度硬约束。** [Isaac Lab 3.1 指南](/home/sevnce-mr/IsaacLab/docs/source/how-to/prepare_asset_for_newton.rst#L118) 指出 MJWarp 不执行 `joint_velocity_limit`。`actuator_velocity_limit` 在 DCMotor 中为空载速度，也会影响软限速视图。当前 0.98 软惩罚只影响奖励。不得通过修改软限值掩盖实际超速。
+
+按[本机实现](/home/sevnce-mr/IsaacLab/source/isaaclab/isaaclab/actuators/actuator_pd.py#L447)和[四象限裁剪核](/home/sevnce-mr/IsaacLab/source/isaaclab/isaaclab/actuators/actuator_kernels.py#L158)，设堵转力矩为 S，执行器力矩上限为 E，空载速度为 V。三者均折算到关节侧。先以当前实测速率计算裁剪包络，再作用于 §2.1 的 PD 请求。
+
+$$
+u=\operatorname{clip}(\dot q,-V(1+E/S),V(1+E/S)),\quad
+\tau=\operatorname{clip}\left(\tau_{PD},\max[-E,S(-1-u/V)],\min[E,S(1-u/V)]\right).
+$$
+
+当转速达到 +V，正向驱动力矩上限变为零。超过 +V 时产生制动，反向对称。核内裁剪的 u 只用于算力矩。若一步开始时速度较低，该步仍可施加较大力矩。积分、碰撞和关节耦合都可能使下一状态越界。
+
+[实测 E12](experiments.md#e12--2026-12-31--主动与被动超速) 中，使用 URDF 限值代作电机参数，目标 60 rad/s 时 PD 与 DCMotor 首步都达 54.60 rad/s，第 24 步分别为 60.00 和 29.87 rad/s。目标已限至 30.1 时两者首步仍达 34.68 rad/s。零指令下，对悬空轮施加单步 20 N·m 外力矩仍达到 44.93 rad/s。此结果只证明硬限速缺失。URDF 的 effort 和 velocity 不足以确定堵转、空载、额定、减速比和热降额。
+
+| 方案 | 主动驱动 | 外力与接触 | 取舍 |
+|---|---|---|---|
+| 轮目标限幅，腿保留位置 PD | 先将轮目标限制到 ±30.1 rad/s，避免持续请求过高转速。腿的速度目标本来为零，不能通过裁剪速度目标限制位置误差驱动 | 无硬约束 | 作为 Newton 对照试验。§2.1 的 ±200 仅是原基线。两端对比时保持目标映射相同，单列映射变化。 |
+| 限制每步驱动力矩 | 在已延迟指令生成 PD 后，依据当步实测速率和等效惯量预测下一速度，将请求投影到满足预测范围与力矩上限的交集 | 未建模的接触冲量及耦合仍可越界 | 需要更严格主动限速时的候选。不可用 armature 替代等效惯量。遇到空集记录不可行并在力矩范围内制动，不越过电机力矩上限。 |
+| 带共享延迟的 DCMotor | 抑制持续超速，同时改变正常速度段的驱动力矩 | 能制动，无法保证每步速度 | 有电机曲线后作物理模型消融。腿轮分别配置，不用猜测参数替代论文基线。 |
+| 求解器硬约束 | 同时限制驱动和外力导致的速度变化 | 需在约束求解阶段处理 | 若必须逐积分步复现硬限位，当前 MJWarp 路径不放行，保留 OVPhysX。直接覆写积分后速度会改变能量及接触一致性，不列为默认方案。 |
+
+**延迟与反馈。** [两种原生配置](/home/sevnce-mr/IsaacLab/source/isaaclab/isaaclab/actuators/actuator_pd_cfg.py#L67) 独立，直接换成 DCMotorCfg 会失去延迟。若启用电机试验，保持单组 16 轴，位置、速度、前馈共用同一个按行采样的 0–4 步延迟，只延迟目标，速度反馈和力矩包络使用当步状态。按关节名指定参数，腿部位置环、轮子速度环保留独立增益和 ±20% 标签。按行清空历史，首次样本回填。[固定两步延迟试验](/tmp/trust-r4-MuclSG/dclag.log) 中腿轮同时在第三步响应，轮阻尼从 0.4 增至 0.6 时首个生效步的轮速从 27.74 增至 41.61 rad/s。仅验证了临时组合，正式方案不依赖私有延迟类。记录 computed_effort、applied_effort 和限幅率，力矩奖励按实际下发值，额定力矩惩罚与瞬时包络饱和分开。若引入不同电机额定速度，需单独审查速度惩罚基准是否随 soft_joint_vel_limits 改变。
+
+**本次决定。** 允许瞬时超速。保留原目标映射和 DelayedPD，继续用关节速度惩罚约束持续超速。超速诊断按实际采样周期报告，不能由控制步末值推断积分子步硬限速。未引入电机包络或额外的轮速裁剪。
+
+### 2.7 默认地图内存与碰撞几何
+
+**修订 3 的稠密网格基线。** [ParkourMap 与导入器](../../../src/r3la/tasks/trustloco/mdp/terrain.py#L73) 原先生成 3800×3400 的 int16 高度场，约 24.6 MiB。加上陡坡顶点校正后，完整网格含 1292 万个顶点与 25825602 个三角形。按本机 Trimesh 顶点与索引各 64 位估算，仅两组数组约 887 MiB。场景导入还会产生 USD 碰撞数据、分块临时数组、全图 Warp 射线网格和特权数据。最后 Newton 构建形状与加速结构，MJWarp 初始化还会在主机端向 MuJoCo 注册顶点和面、编译模型、复制 BVH 并创建仿真数据。选择 Newton 碰撞管线仍会经过这些步骤。分成 10 块能绕开 OVPhysX 单网格构建限制，所有块仍同时驻留。
+
+[E11–E13](experiments.md#e13--2026-12-31--按阶段隔离主机内存) 区分了两种影响。相同 2×4 地图从 4 增至 4096 环境，进程峰值从 2877 增至 4270 MiB。同为 4 环境，地图从 2×4 增至 5×10，峰值升至 6499 MiB，其中 5×10 的 MuJoCo 编译前后 RSS 增加 3169 MiB。相同 5×10 换成 Heightfield 后该阶段增量约 1.6 MiB。证据指向大型碰撞网格编译，不能确定 E11 触发全局 OOM 的具体分配点。减少并行数、调低 PPO 批量或调整 GPU 接触容量都不直接消除全图编译成本。
+
+**两条已跑通的诊断路径及原始基准。** [E14](experiments.md#e14--2026-12-31--默认地图与几何对照) 使用相同 4096 环境、24 步、正式调度 2 轮，前两条临时路径均能更新。以下只评估可运行性，不作为优化收益或收敛证据。
+
+| 路径 | 保留项 | 局限及用途 |
+|---|---|---|
+| 10×40 Heightfield | 全部 400 块、课程、分辨率、航点、原始 Warp 相机和扫描 | 适合全规模接入检查。陡边被重新采样，不能直接用于论文跨沟和台阶通过率对照。 |
+| 10×10 原始三角网格 | 10 级难度、每列原始精度、碰撞与视觉同源、四类地形列数 1/3/4/2 | 适合物理行为和限速验证。仅 100 块，随机数消费顺序变化，不能当作原图等价子集。 |
+| 10×40 原始三角网格 | 原有复现基准 | OVPhysX 短测已通过。Newton 全量 Mesh 在当前主机上曾 OOM，保留为高内存机器的等价对照。 |
+
+**当前选型。** 采用 §2.2 的单网格。历史高度场在陡边会产生偏差，旧版按行导入无法消除 Newton 汇总后的编译成本。分辨率筛选用的 E18–E20 只覆盖原纵向赛道。恢复侧壁后的主机峰值、显存采样、验证和计时单独记录在 [E22–E23](experiments.md)。相同三角形不代表碰撞引擎与相机共用一份加速结构。
 
 ## 3. 训练、标定与评测
 
@@ -181,7 +287,7 @@ $$
 
 ## 4. 文件边界和实施顺序
 
-下列均为后续拟变更，任务 ID 暂定 `R3la-TrustLoco-Go2W`。沿用 [官方 Go2 的任务层级](/home/sevnce-mr/IsaacLab/source/isaaclab_tasks/isaaclab_tasks/core/velocity/config/go2/rough_env_cfg.py#L39) 和 [agent 配置](/home/sevnce-mr/IsaacLab/source/isaaclab_tasks/isaaclab_tasks/core/velocity/config/go2/agents/rsl_rl_ppo_cfg.py#L12)，按两仓约定增设厂商层。rsl_rl 不导入 Isaac Lab。
+下列为迁移后的目标结构，沿用任务 ID `R3la-TrustLoco-Go2W`。沿用 [官方 Go2 的任务层级](/home/sevnce-mr/IsaacLab/source/isaaclab_tasks/isaaclab_tasks/core/velocity/config/go2/rough_env_cfg.py#L39) 和 [agent 配置](/home/sevnce-mr/IsaacLab/source/isaaclab_tasks/isaaclab_tasks/core/velocity/config/go2/agents/rsl_rl_ppo_cfg.py#L12)，按两仓约定增设厂商层。rsl_rl 不导入 Isaac Lab。
 
 ```text
 src/r3la/tasks/trustloco/
@@ -189,7 +295,8 @@ src/r3la/tasks/trustloco/
 ├── trustloco_env_cfg.py
 ├── mdp/
 │   ├── __init__.py
-│   ├── actions.py
+│   ├── __init__.pyi
+│   ├── recorders.py
 │   ├── commands.py
 │   ├── observations.py
 │   ├── rewards.py
@@ -210,12 +317,18 @@ src/r3la/tasks/trustloco/
 
 | 层级 | 拟变更文件与职责 |
 |---|---|
-| 任务通用 | `trustloco_env_cfg.py` 定义 ManagerBasedRLEnvCfg、场景、管理器组、课程及回放默认值，机器人和关节选择由子类提供。`mdp/` 实现可复用的控制、航点、地形、深度和奖励项。通用层不硬编码 Go2-W 的关节名、动作数或 57 维宽度 |
+| 任务通用 | `trustloco_env_cfg.py` 定义 ManagerBasedRLEnvCfg、场景、管理器组、课程及回放默认值，机器人和关节选择由子类提供。`mdp/` 实现可复用的控制、航点、地形、深度和奖励项。通用层不硬编码 Go2-W 的关节名、动作数或单帧宽度 |
 | Go2-W 特定 | `config/Unitree/Go2W/parkour_env_cfg.py` 绑定机器人、初始姿态、关节顺序、轮映射、接触名称、控制增益、相机外参、传感器和奖励覆盖。`__init__.py` 注册 `isaaclab.envs:ManagerBasedRLEnv`，指定环境与 agent 入口及 default_agent。父包按现有任务发现机制保留初始化文件 |
-| Go2-W 训练 | `config/Unitree/Go2W/agents/rsl_rl_ppo_cfg.py` 定义 obs_groups、历史切片约定、网络尺寸、PPO 与课程参数。启动时断言环境形状和算法配置一致 |
+| Go2-W 训练 | `config/Unitree/Go2W/agents/rsl_rl_ppo_cfg.py` 指定 `frame_width=55`、obs_groups、历史切片约定、网络尺寸、PPO 与课程参数。启动时断言环境形状和算法配置一致 |
 | 资产与依赖 | `src/r3la/assets/assets/robots/go2w.py` 定义可独立复用的模型资产及转换参数，生成文件留本地缓存。`pyproject.toml` 和 `uv.lock` 隔离训练依赖 |
 | 数据与评测 | `scripts/trustloco/collect.py`、`calibrate.py`、`evaluate.py` 负责分层采集、调用算法库标定和固定赛道消融评估 |
 | 测试 | `tests/test_registration.py`、`tests/trustloco/` 覆盖任务发现、历史顺序、子步延迟、终止与奖励同帧、重置、传感器及赛道指标。算法测试归 rsl_rl |
+
+**修订 3 的实施基线**
+
+1. 先移出 Course 的相机、地形查询、接触与记录职责。在 `TrustLocoEnvCfg` 统一装配记录项，`train.py` 与 `evaluate.py` 改读 RecorderManager 和场景。固定轨迹检查末点同帧、失败优先、前进后退峰值、禁用课程、局部重置、新帧边界和反复读取。分别注入只在历史索引 0、1、4 出现的接触，只有 0 和 4 触发滤波。
+2. 将域参数和控制步差分移到事件与奖励项，再替换 `actions.drive`，移除无调用的 `mdp/actions.py`。验证 16 轴单轴脉冲、默认姿态、超限目标、增益标签、限幅力矩及首步。分别固定延迟 0…4，在历史充分后施加阶跃，确认每控制步实际更新四次、腿轮同延迟、重置只影响指定行。不能沿用逐控制步随机化的旧断言。
+3. 同步切换策略列顺序、原生观测项与两仓宽度。用带编号的字段验证误差和速度未互换、轮角屏蔽、上一动作、超界裁剪及 11 帧顺序。对照算法方案 §7，重跑独立学生、短调度、同规格续训、采集与评测。旧检查点不迁移，新模型重新采集与标定。
 
 | 阶段 | 建议放行条件与留存证据 |
 |---|---|
@@ -227,4 +340,15 @@ src/r3la/tasks/trustloco/
 
 **如何判定复现结果。** 建议把机制正确、协议覆盖、定量结果分开验收。机制按上述不变量逐项判定。协议缺格和未取得的实机标定明确列为未完成。定量复现先报告每个方法相对论文的百分点偏差和区间，预先约定可接受偏差、种子数量和近似协议后再判达标。不得把作者的成功率或本稿建议直接设成用户批准的阈值。
 
-**资源和风险。** 4096×24 个 FP32 的 847 维状态约 317.6 MiB。若为每个控制步另存完整深度，单独增加约 1.71 GiB。8 帧视觉窗口的原图约 584.4 MiB，尚不含 CNN 激活、仿真及优化器。以视觉时刻为单位组织有序样本，先用小批验证可行性。物理差异优先排查接触、轮子方向和子步时延，视觉差异先核对光轴和历史边界。此处为容量估算，未开展优化。若后续进入优化，须先明确主指标和阈值，同机同配置、输入、精度、预热和测量窗口比较耗时、峰值显存和梯度正确性。
+**资源和风险。** 4096×24 个样本的 825 维 FP32 价值输入约 309.4 MiB，仅计组成该输入的字段。若为每个控制步另存完整深度，单独增加约 1.71 GiB。8 帧视觉窗口的原图约 584.4 MiB，尚不含 CNN 激活、仿真及优化器。以视觉时刻为单位组织有序样本，先用小批验证可行性。物理差异优先排查接触、轮子方向和子步时延，视觉差异先核对光轴和历史边界。此处为容量估算，未开展优化。若后续进入优化，须先明确主指标和阈值，同机同配置、输入、精度、预热和测量窗口比较耗时、峰值显存和梯度正确性。
+
+### 4.1 迁移实现与验证
+
+- [任务 MDP](../../../src/r3la/tasks/trustloco/mdp/__init__.pyi) 用 `lazy_export()` 加载本地项，未命中的名称回退到 `isaaclab.envs.mdp`。通用配置和机器人配置统一引用任务 mdp。保留用户的嵌套观测组。
+- 两端分进程做四环境重置、动作、轮地接触、摩擦及观测检查。默认后端按 10×40、4096 环境、24 步至少执行两轮，检查内存、损失及视觉窗口。覆盖范围与限制见[实验记录](experiments.md)。
+- Profiling 区分求解器初始化、采样、PPO、历史与速度监督、AE 及 TCF。按是否凑齐 8 帧分组，不能用单轮代表平均训练成本。只分析 Warp、内核融合与 CUDA Graph 可行性。未更改计算路径或算法。
+- 论文规模训练、标定、真实滑移与通过率对照仍需独立验证。后续性能优化须单独约定指标与阈值。
+
+### 4.2 性能判断
+
+本机 5 轮计时平均 5.32 s，其中物理步进 2.40 s，深度约 0.52 s，视觉自编码器和时序融合更新合计约 1.61 s。物理已经使用 Warp 和图回放。普通观测、命令、奖励及终止只占全轮约 1.1%。进一步判断应先区分三角形碰撞归约、相机射线和视觉前反向。分项、同步重叠和限制见 [E23](experiments.md)。

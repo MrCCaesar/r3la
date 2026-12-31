@@ -5,7 +5,7 @@ from isaaclab_rl.rsl_rl import RslRlMLPModelCfg, RslRlOnPolicyRunnerCfg, RslRlPp
 
 @configclass
 class TrustLocoPpoCfg(RslRlPpoAlgorithmCfg):
-    frame_width: int = 57
+    frame_width: int = 55
     student_start: int = 3000
     student_end: int = 5000
     mask_start: int = 7000

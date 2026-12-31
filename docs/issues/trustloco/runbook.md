@@ -1,6 +1,10 @@
 # TrustLoco 运行指南
 
-使用同级目录 r3la、rsl_rl、IsaacLab，命令工作目录为 r3la。两仓位于各自的 `codex/trustloco` 工作树。背景、假设和验收见[修订 2](technical-design.md)，本次运行边界见[实验记录](experiments.md)。训练脚本使用标准 OnPolicyRunner 和专用 PPO 子类，不依赖上游的同名 Python 包。
+使用同级目录 r3la、rsl_rl、IsaacLab，命令工作目录为 r3la。两仓位于各自的 `codex/trustloco` 工作树。背景、假设和验收见[修订 5](technical-design.md)，本次运行边界见[实验记录](experiments.md)。训练脚本使用标准 OnPolicyRunner 和专用 PPO 子类，不依赖上游的同名 Python 包。
+
+本体输入为旧到新 11×55，actor 输入 110，critic 输入 825。动作前 12 轴为 FL、FR、RL、RR 的 hip、thigh、calf，后 4 轴是同序轮速。旧版 11×57 检查点会被拒绝。新模型须独立采集与标定。
+
+当前验证环境为 Isaac Lab 3.1.0 `618b1d313`、默认 Newton MJWarp、`use_newton_actuators=False`。显式 PD 执行路径有弃用提示。升级时核对执行器类型、增益标签、延迟和力矩读数。两端均导入单一地形网格。训练、采集和评估默认使用 Newton MJWarp，均可加 `--physics ovphysx`。同一标定库使用一致后端和地形版本。启动时检查 PhysX 日志，若有 `BV4 tree failed to build` 或 `Unable to create triangle mesh`，即使有模型输出也应弃用该次结果。若出现 `Patch buffer overflow`，同样不得将该次输出用于复现。
 
 ## 安装和小规模验证
 
@@ -8,7 +12,8 @@
 uv sync --locked --extra ovphysx --extra importers
 .venv/bin/python -m pytest -q tests
 (cd ../rsl_rl && ../r3la/.venv/bin/python -m pytest -q tests)
-OMP_NUM_THREADS=2 .venv/bin/python scripts/trustloco/train.py /tmp/trustloco-smoke --device cpu --smoke
+OMP_NUM_THREADS=2 .venv/bin/python scripts/trustloco/train.py /tmp/trustloco-smoke --device cuda:0 --smoke
+OMP_NUM_THREADS=2 .venv/bin/python scripts/trustloco/train.py /tmp/trustloco-ov --device cpu --physics ovphysx --smoke
 ```
 
 使用独立的空输出路径。OVPhysX 在 CPU 运行时本机仍需要可用的 CUDA 驱动以分配固定页内存。`--smoke` 使用四类地形各一列、一级难度、4 环境、每轮 24 步、4 轮。课程边界仅在本次运行改为 0、2、3，产物 `model_3.pt` 可验证采集和回放。正式训练不使用此检查点。配置保存在 `config.json`，逐轮损失、KL、各地形角色比例、视觉可用率、窗口余量、梯度范数和重置统计在 `updates.jsonl`。
@@ -20,7 +25,7 @@ OMP_NUM_THREADS=2 .venv/bin/python scripts/trustloco/train.py /tmp/trustloco-smo
 .venv/bin/python scripts/trustloco/train.py logs/trustloco/mlp --device cuda:0 --seed 0 --mlp-fusion
 ```
 
-两条命令分别训练 TCF 和 MLP 消融。默认规模 4096 × 24 × 50000，单设备 FP32。正式规模尚未验证显存余量。按实验需要设置 `--num-envs` 和 `--iterations`，记录偏离主配置的参数。续训使用新目录、同规模、同课程及相同融合方式，指定 `--checkpoint`，`--iterations` 是额外轮数。保留权重、优化器、已完成轮数、随机数和遮挡分组。仿真从新回合开始，地形等级重新初始化，未消费的跨轮视觉尾段及在线状态清空。无法保证逐步重放中断前现场。
+两条命令分别训练 TCF 和 MLP 消融。默认规模 4096 × 24 × 50000，单设备 FP32。默认 4096 环境在 A5000 上完成过 2 轮更新，长课程的显存余量未验证。按实验需要设置 `--num-envs` 和 `--iterations`，记录偏离主配置的参数。续训使用新目录、同规模、同课程及相同融合方式，指定 `--checkpoint`，`--iterations` 是额外轮数。保留权重、优化器、已完成轮数、随机数和遮挡分组。仿真从新回合开始，地形等级重新初始化，未消费的跨轮视觉尾段及在线状态清空。无法保证逐步重放中断前现场。
 
 ## 分层采集与标定
 

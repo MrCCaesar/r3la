@@ -50,6 +50,7 @@ def collect(args):
                     kind=args.kind,
                     level=args.level,
                     seed=args.seed,
+                    physics=args.physics,
                     episodes=ended,
                     checkpoint=digest(args.checkpoint),
                     preprocess=PREPROCESS,

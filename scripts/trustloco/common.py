@@ -13,6 +13,10 @@ def digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def physics_arg(parser):
+    parser.add_argument("--physics", choices=("newton_mjwarp", "ovphysx"), default="newton_mjwarp")
+
+
 def make_runner(args, *, training=False, progressive=False):
     import gymnasium as gym
     from rsl_rl.runners import OnPolicyRunner
@@ -25,7 +29,7 @@ def make_runner(args, *, training=False, progressive=False):
 
     import r3la.tasks  # noqa: F401
 
-    cfg = parse_env_cfg(TASK, num_envs=args.num_envs, device=args.device, overrides=["physics=ovphysx"])
+    cfg = parse_env_cfg(TASK, num_envs=args.num_envs, device=args.device, overrides=[f"physics={args.physics}"])
     cfg.seed = args.seed
     grid = cfg.scene.terrain.terrain_generator
     grid.seed = args.seed
@@ -62,6 +66,7 @@ def make_runner(args, *, training=False, progressive=False):
 
 
 def replay_args(parser):
+    physics_arg(parser)
     parser.add_argument("checkpoint", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--device", default="cuda:0")
